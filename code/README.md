@@ -20,7 +20,7 @@ Python 3.9。核心依赖：numpy、pyarrow、scipy、matplotlib；端到端一�
 | 文件 | 作用 |
 |---|---|
 | `common.py` | parquet 读取、句级切分、BM25 与 IDF 统计 |
-| `graph.py` | 段落图：实体 IDF-Jaccard 0.45 + 标题互引 0.35 + TF-IDF 余弦 0.20，阈值 0.02；PPR（α=0.6，15 次迭代） |
+| `graph.py` | 段落图：实体 IDF 加权 Jaccard 0.45 + 标题互引 0.35 + TF-IDF 余弦 0.20，阈值 0.02；PPR（α=0.6，15 次迭代） |
 | `selectors.py` | BM25、TF-IDF、BM25+MMR、Graph-BM25、IG-Graph 五种策略，三种消融、两组强制权重与仅 IG 配置 |
 | `metrics.py` | 段落召回、句召回、冗余率、词数、答案可得性 |
 | `eval_selectors.py` | 500 题抽样（种子 20261203）、11 种变体 × K∈{3,5}，写 `results/selector_rows_ig.json` 与 `results/results_ig.json` |
