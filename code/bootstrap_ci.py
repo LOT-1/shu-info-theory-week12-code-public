@@ -18,24 +18,26 @@ N_BOOT = 4000
 SEED = 20261203
 
 PAIRS = [
-    ("IG-Graph", "BM25", "3", "Recall"),
-    ("IG-Graph", "BM25", "5", "Recall"),
+    ("Graph-Cover", "BM25", "3", "Recall"),
+    ("Graph-Cover", "BM25", "5", "Recall"),
+    ("Graph-Cover", "BM25", "3", "AllRecall"),
+    ("Graph-Cover", "BM25", "5", "AllRecall"),
+    ("Graph-Cover", "BM25", "3", "AnswerAcc"),
     ("Graph-BM25", "BM25", "3", "Recall"),
-    ("IG-Graph", "Graph-BM25", "3", "Recall"),
+    ("Graph-Cover", "Graph-BM25", "3", "Recall"),
     ("BM25+MMR", "BM25", "3", "Recall"),
-    ("IG only", "BM25", "3", "Recall"),
-    ("IG-Graph", "BM25", "3", "AnswerAcc"),
-    ("w/o graph", "IG-Graph", "3", "Recall"),
-    ("w/o q-entity", "IG-Graph", "3", "Recall"),
-    ("w/o novelty", "IG-Graph", "3", "Recall"),
-    ("IG-Graph w_ig=.10", "IG-Graph", "3", "Recall"),
-    ("IG-Graph w_ig=.35", "IG-Graph", "3", "Recall"),
-    ("IG only", "IG-Graph", "3", "Recall"),
+    ("Seed+dh", "BM25", "3", "Recall"),
+    ("Graph-Cover w/o graph", "Graph-Cover", "3", "Recall"),
+    ("Graph-Cover w/o q-entity", "Graph-Cover", "3", "Recall"),
+    ("Graph-Cover w/o novelty", "Graph-Cover", "3", "Recall"),
+    ("Graph-Cover+dh.10", "Graph-Cover", "3", "Recall"),
+    ("Graph-Cover+dh.35", "Graph-Cover", "3", "Recall"),
+    ("Seed+dh", "Graph-Cover", "3", "Recall"),
 ]
 
 
 def load():
-    with open(os.path.join(RES, "selector_rows_ig.json"), encoding="utf-8") as f:
+    with open(os.path.join(RES, "selector_rows.json"), encoding="utf-8") as f:
         rows = json.load(f)
     table = {}
     for r in rows:
@@ -75,10 +77,10 @@ def main():
 
     # by-question-type decomposition of the two component ablations (K=3)
     type_pairs = [
-        ("IG-Graph", "w/o q-entity"),
-        ("IG-Graph", "w/o graph"),
+        ("Graph-Cover", "Graph-Cover w/o q-entity"),
+        ("Graph-Cover", "Graph-Cover w/o graph"),
     ]
-    print("\nby type (K=3, Recall): advantage of IG-Graph over the ablated variant")
+    print("\nby type (K=3, Recall): advantage of Graph-Cover over the ablated variant")
     tout = []
     for a, b in type_pairs:
         for t in ("bridge", "comparison"):

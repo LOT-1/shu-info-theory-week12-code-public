@@ -1,4 +1,4 @@
-"""几种段落选择策略，包括 IG-Graph。"""
+"""几种段落选择策略。Graph-Cover 把启发式后验熵降作为可调打分项。"""
 import math
 import re
 from collections import Counter, defaultdict
@@ -65,8 +65,8 @@ def candidate_table(q, atype, stats, q_terms=None):
     return table
 
 
-class InfoGainSelector:
-    """按信息增益做贪心选择，外加新颖性和图支持项。"""
+class GraphCoverSelector:
+    """图覆盖选择器：BM25 种子 + 图支持、题干覆盖、词新颖度，以及可选的后验熵降项。"""
 
     def __init__(self, q, graph, stats, params=None):
         self.q = q
@@ -172,19 +172,19 @@ class InfoGainSelector:
                 if t in selected:
                     continue
                 if h_before is None:
-                    ig = 0.0
+                    dh = 0.0
                 else:
                     h_after = self._posterior_entropy(selected + [t])
-                    ig = h_before - h_after if h_after is not None else 0.0
-                    if self.p.get("ig_norm", False) and h_before > 1e-9:
-                        ig = max(0.0, ig) / h_before
+                    dh = h_before - h_after if h_after is not None else 0.0
+                    if self.p.get("dh_norm", False) and h_before > 1e-9:
+                        dh = max(0.0, dh) / h_before
                 rel_t = self.rel.get(t, 0.0)
                 nov = self._novelty(t, selected)
                 g = self._graph_support(t, selected)
                 uncovered = [x for x in self.q_titles if x not in selected]
                 qt = (1.0 / len(uncovered)) if (t in uncovered and uncovered) else 0.0
                 score = (
-                    self.p.get("w_ig", 1.0) * ig
+                    self.p.get("w_dh", 0.0) * dh
                     + self.p.get("w_rel", 0.35) * rel_t
                     + self.p.get("w_nov", 0.25) * nov
                     + self.p.get("w_graph", 0.35) * g
@@ -239,5 +239,5 @@ def select_graph_bm25(q, graph, stats, K, alpha=0.5, restart=0.6):
     return [t for t, _ in sorted(mix.items(), key=lambda x: -x[1])[:K]]
 
 
-def select_ig(q, graph, stats, K, params=None):
-    return InfoGainSelector(q, graph, stats, params).select(K)
+def select_graph_cover(q, graph, stats, K, params=None):
+    return GraphCoverSelector(q, graph, stats, params).select(K)

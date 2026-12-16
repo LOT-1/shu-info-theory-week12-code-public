@@ -13,6 +13,7 @@ import re
 import sys
 
 from common import load_questions, tokenize
+from metrics import answer_contains
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS = os.path.join(ROOT, "results")
@@ -21,21 +22,20 @@ MODELS = {
     "bert": "bert-squad2-onnx",
     "distil2": "distilbert-squad2b-onnx",
 }
-STRATEGIES = ("BM25", "BM25+MMR", "Graph-BM25", "IG-Graph")
+STRATEGIES = ("BM25", "BM25+MMR", "Graph-BM25", "Graph-Cover")
 
 
 def has_answer(text, answer):
-    text_l = re.sub(r"\s+", " ", text.lower())
-    ans = re.sub(r"\s+", " ", answer.lower().strip())
-    if not ans:
-        return False
-    if re.fullmatch(r"[a-z0-9 .\-']+", ans):
-        return re.search(r"\b" + re.escape(ans) + r"\b", text_l) is not None
-    return ans in text_l
+    """与段落级评测共用同一套归一化答案匹配。"""
+    return answer_contains(text, answer)
 
 
 def pack_selected(q, titles, budget):
-    """把选中的段落展开成句子，按预算贪心打包。"""
+    """把选中的段落展开成句子，按正文词数预算贪心打包。
+
+    预算只约束句子正文；拼接上下文时每个句子前会加上所属段落标题，
+    标题词数计入实际阅读器输入，但不占本预算。阅读器另有 384 WordPiece 上限。
+    """
     by_title = {}
     for pid, para in enumerate(q["paras"]):
         by_title.setdefault(para["title"], pid)
@@ -79,6 +79,7 @@ def diagnostics(q, chosen):
         "aic": aic,
         "ga_aic": ga_aic,
         "answer_in_gold": answer_in_gold,
+        # SIC 仅表示每个金标段落至少有一句进入打包结果，不是句子级全覆盖。
         "sic": int(cov_para >= 1.0 - 1e-9),
         "gold_para_cov": round(cov_para, 4),
         "gold_sent_cov": round(cov_sent, 4),
@@ -93,15 +94,21 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--dry-run", action="store_true",
                     help="only recompute packing and the AIC/SIC diagnostics; no reader weights needed")
+    ap.add_argument("--output-dir", default=RESULTS,
+                    help="directory for selector_e2e_*.jsonl (use a fresh one to avoid stale resume state)")
+    ap.add_argument("--overwrite", action="store_true", help="overwrite an existing output file")
     args = ap.parse_args()
 
     qs = {q["id"]: q for q in load_questions(DATA)}
-    rows = json.load(open(os.path.join(RESULTS, "selector_rows_ig.json"), encoding="utf-8"))
+    rows = json.load(open(os.path.join(RESULTS, "selector_rows.json"), encoding="utf-8"))
     rows = [r for r in rows if r["K"] == args.k and r["strategy"] in STRATEGIES]
     if args.limit:
         rows = rows[: args.limit]
 
-    out = os.path.join(RESULTS, f"selector_e2e_{args.model}_b{args.budget}.jsonl")
+    os.makedirs(args.output_dir, exist_ok=True)
+    out = os.path.join(args.output_dir, f"selector_e2e_{args.model}_b{args.budget}.jsonl")
+    if args.overwrite and os.path.exists(out):
+        os.remove(out)
     if args.dry_run:
         ref = {}
         if os.path.exists(out):
@@ -121,8 +128,11 @@ def main():
             aic += d["aic"]
             sic += d["sic"]
             base = ref.get((row["strategy"], row["qid"]))
-            if base is not None and (base["aic"], base["sic"]) != (d["aic"], d["sic"]):
-                bad += 1
+            if base is not None:
+                old_aic = base.get("aic_prepack", base["aic"])
+                old_sic = base.get("sic_prepack", base["sic"])
+                if (old_aic, old_sic) != (d["aic"], d["sic"]):
+                    bad += 1
         print("dry-run: %d rows, AIC=%.3f, SIC=%.3f" % (n, aic / n, sic / n))
         if ref:
             print("rows compared with %s: %d mismatch" % (os.path.basename(out), bad))
@@ -182,6 +192,7 @@ def main():
                 "qtype": q["type"],
                 "tokens_selected": row["Tokens"],
                 "tokens_packed": used,
+                "tokens_context_words": len(tokenize(context)),
                 "para_recall": row["Recall"],
                 "answer_acc_para": row["AnswerAcc"],
                 "pred": pred,
@@ -189,6 +200,7 @@ def main():
                 "em": em,
                 "f1": f1,
                 "reader_model": args.model,
+                # 兼容旧字段：逐句把标题拼回后的词数（标题会重复计数）。
                 "tokens": sum(
                     len(tokenize(q["paras"][pid]["title"] + " . " + s))
                     for pid, _, s in chosen

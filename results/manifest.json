@@ -1,0 +1,46 @@
+{
+  "paper_title": "单段后验熵降的局限：Graph-RAG 证据检索与诊断",
+  "split_seed": 20261203,
+  "sample_n": 500,
+  "dev_n": 150,
+  "test_n": 350,
+  "dataset": {
+    "name": "HotpotQA dev distractor v1",
+    "url": "https://hotpotqa.github.io/",
+    "parquet_sha256": "c20b638ca82b21d04fe12e14ff417ad05153d4d215a65de54497fca4e972f7c6",
+    "raw_json_included": false,
+    "parquet_included": false
+  },
+  "readers": {
+    "bert": {
+      "repo": "onnx-community/bert-base-uncased-squad2-ONNX",
+      "revision": "f48ba2156677a06eed56b16137d9260419aca6a8",
+      "weights_included": false,
+      "weight_sha256": null
+    },
+    "distil2": {
+      "repo": "twmkn9/distilbert-base-uncased-squad2",
+      "revision": "84a8ab9f335a39297b69790f023f9e5ff70a3734",
+      "weights_included": false,
+      "weight_sha256": null
+    }
+  },
+  "shared_vocab": {
+    "path": "code/vocab_uncased.txt",
+    "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+    "n_tokens": 30522
+  },
+  "environment": {
+    "python": "3.9",
+    "numpy": "1.26.4",
+    "pyarrow": "21.0.0",
+    "scipy": "1.13.1",
+    "matplotlib": "3.9.4",
+    "onnxruntime": null
+  },
+  "notes": [
+    "ONNX 权重未随仓库保留，也没有记录权重文件的 SHA-256；端到端预测为封存结果。",
+    "audit_reader_inputs.py 用共享词表重建实际输入，并按 384 WordPiece 截断重算诊断。",
+    "224 词预算只计句子正文，拼接时每句前重复加入的标题不计入该预算。"
+  ]
+}

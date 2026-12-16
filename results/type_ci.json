@@ -1,7 +1,7 @@
 [
  {
-  "a": "IG-Graph",
-  "b": "w/o q-entity",
+  "a": "Graph-Cover",
+  "b": "Graph-Cover w/o q-entity",
   "K": "3",
   "metric": "Recall",
   "type": "bridge",
@@ -13,8 +13,8 @@
   "n": 283
  },
  {
-  "a": "IG-Graph",
-  "b": "w/o q-entity",
+  "a": "Graph-Cover",
+  "b": "Graph-Cover w/o q-entity",
   "K": "3",
   "metric": "Recall",
   "type": "comparison",
@@ -26,8 +26,8 @@
   "n": 67
  },
  {
-  "a": "IG-Graph",
-  "b": "w/o graph",
+  "a": "Graph-Cover",
+  "b": "Graph-Cover w/o graph",
   "K": "3",
   "metric": "Recall",
   "type": "bridge",
@@ -39,8 +39,8 @@
   "n": 283
  },
  {
-  "a": "IG-Graph",
-  "b": "w/o graph",
+  "a": "Graph-Cover",
+  "b": "Graph-Cover w/o graph",
   "K": "3",
   "metric": "Recall",
   "type": "comparison",

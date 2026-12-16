@@ -1,5 +1,5 @@
 {
-  "w_ig": 0.0,
+  "w_dh": 0.0,
   "w_rel": 0.2,
   "w_nov": 0.15,
   "w_graph": 0.3,
@@ -7,5 +7,5 @@
   "pool_m": 10,
   "edge_min": 0.25,
   "seed_graph": 0.3,
-  "ig_norm": true
+  "dh_norm": true
 }

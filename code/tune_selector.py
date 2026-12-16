@@ -1,4 +1,4 @@
-"""在 150 道开发题上搜索 IG-Graph 的权重，留出集不参与调参。"""
+"""在 150 道开发题上搜索 Graph-Cover 的权重，留出集不参与调参。"""
 
 import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -13,15 +13,15 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import load_questions, CorpusStats
 from graph import build_graphs
-from selectors import select_ig
+from selectors import select_graph_cover
 from metrics import para_recall, redundancy
 
 DATA = os.path.join(ROOT, "data", "hotpot_dev_distractor_v1.parquet")
-OUT = os.path.join(ROOT, "results", "best_params_ig.json")
-LOG = os.path.join(ROOT, "results", "ig_tune_log.json")
+OUT = os.path.join(ROOT, "results", "best_params.json")
+LOG = os.path.join(ROOT, "results", "tune_log.json")
 
 BASE = {
-    "w_ig": 0.0,
+    "w_dh": 0.0,
     "w_rel": 0.2,
     "w_nov": 0.25,
     "w_graph": 0.4,
@@ -29,14 +29,14 @@ BASE = {
     "pool_m": 5,
     "edge_min": 0.25,
     "seed_graph": 0.3,
-    "ig_norm": True,
+    "dh_norm": True,
 }
 
 
 def evaluate(params, qs, graphs, stats):
     r3, r5, red = [], [], []
     for q in qs:
-        sel = select_ig(q, graphs[q["id"]], stats, 5, params)
+        sel = select_graph_cover(q, graphs[q["id"]], stats, 5, params)
         r3.append(para_recall(sel[:3], q))
         r5.append(para_recall(sel[:5], q))
         red.append(redundancy(sel[:3], q))
@@ -53,10 +53,10 @@ def main():
     dev = sub[:150]
 
     grid = []
-    for w_ig in (0.0, 0.1, 0.2, 0.35, 0.5):
+    for w_dh in (0.0, 0.1, 0.2, 0.35, 0.5):
         for w_rel in (0.2, 0.35):
             for pool_m in (5, 10):
-                p = dict(BASE, w_ig=w_ig, w_rel=w_rel, pool_m=pool_m)
+                p = dict(BASE, w_dh=w_dh, w_rel=w_rel, pool_m=pool_m)
                 grid.append(p)
 
     log = []
@@ -66,13 +66,13 @@ def main():
         key = round(0.5 * r3 + 0.5 * r5, 4)
         log.append({"params": p, "dev_r3": round(r3, 4), "dev_r5": round(r5, 4),
                     "dev_red": round(red, 4)})
-        print("%2d/%d w_ig=%.2f w_rel=%.2f pool=%d  R3=%.3f R5=%.3f red=%.3f  %.0fs"
-              % (i, len(grid), p["w_ig"], p["w_rel"], p["pool_m"], r3, r5, red, time.time() - t0),
+        print("%2d/%d w_dh=%.2f w_rel=%.2f pool=%d  R3=%.3f R5=%.3f red=%.3f  %.0fs"
+              % (i, len(grid), p["w_dh"], p["w_rel"], p["pool_m"], r3, r5, red, time.time() - t0),
               flush=True)
         if best is None or (key, -red) > (best[0], -best[2]):
             best = (key, p, red)
 
-    # refine around the winner: novelty and graph balance, same w_ig
+    # refine around the winner: novelty and graph balance, same w_dh
     p0 = best[1]
     for w_nov, w_graph in itertools.product((0.15, 0.25, 0.35), (0.3, 0.4, 0.5)):
         if (w_nov, w_graph) == (p0["w_nov"], p0["w_graph"]):
@@ -97,4 +97,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

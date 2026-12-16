@@ -54,14 +54,23 @@ def _text_map(q):
     return {p["title"]: p["text"] for p in q["paras"]}
 
 
+def answer_contains(text, answer):
+    """统一的答案串匹配：归一化后按词边界匹配。"""
+    ans = norm_answer(answer)
+    if not ans:
+        return False
+    hay = norm_answer(text)
+    return re.search(r"\b" + re.escape(ans) + r"\b", hay) is not None
+
+
 def redundancy(selected, q):
     tm = _text_map(q)
     texts = [tm.get(t, "") for t in selected]
-    toks = [content_tokens(t) for t in texts]
+    toks = [set(content_tokens(t)) for t in texts]
     total = sum(len(t) for t in toks)
     if total == 0:
         return 0.0
-    uniq = len({x for t in toks for x in t})
+    uniq = len(set().union(*toks))
     return 1.0 - uniq / total
 
 
@@ -72,12 +81,5 @@ def token_cost(selected, q):
 
 def answer_paragraph_recall(selected, q):
     """选中的段落里是否出现答案串。"""
-    ans = norm_answer(q["answer"])
-    if not ans:
-        return 0.0
     tm = _text_map(q)
-    for t in selected:
-        text = norm_answer(tm.get(t, ""))
-        if re.search(r"\b" + re.escape(ans) + r"\b", text):
-            return 1.0
-    return 0.0
+    return 1.0 if any(answer_contains(tm.get(t, ""), q["answer"]) for t in selected) else 0.0

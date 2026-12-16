@@ -1,5 +1,6 @@
-pyarrow>=15
-numpy>=1.26
-scipy>=1.11
-matplotlib>=3.8
+numpy==1.26.4
+pyarrow==21.0.0
+scipy==1.13.1
+matplotlib==3.9.4
+# 仅重跑 ONNX 阅读器推理时需要，当前环境未保留权重也未安装
 onnxruntime>=1.16
