@@ -10,7 +10,7 @@
   linkcolor=black, citecolor=black, urlcolor=black,
   pdftitle={单段后验熵降的局限：Graph-RAG 证据检索与诊断},
   pdfauthor={郑宜桥},
-  pdfsubject={上海大学未来技术学院 综合课题（第12周）},
+  pdfsubject={信息论课程论文},
   pdfkeywords={Graph-RAG, 后验熵降, 多跳问答, 证据召回, 冗余, 检索成本}
 }
 
@@ -176,7 +176,7 @@ r(S)=1-\frac{\big|\bigcup_{t\in S}T_t\big|}{\sum_{t\in S}|T_t|},
 
 全文统一答案匹配：小写化，去标点和冠词，压缩空白，按词边界匹配。段落答案可得性是选中段至少一段含答案串的题比例。\(\AIC\)按截断后仍完整保留的句子计算；\(\PCov\)只要求每个金标段落至少有一句进入输入，不要求是金标支持句；金标句覆盖率另计保留的金标句比例。句级召回按支撑句所属段是否入选计，不作独立句检索指标。
 
-池内、选中段与打包句子对应不同采样对象，不能把池内、选中段和打包句子的命中比例简单连乘得到\(\AIC\)。350 题中 22 题金标为 yes/no，两阅读器从不输出 yes/no，这些题全得零 F1。
+三者对应不同采样对象，不能把它们的命中比例简单连乘得到\(\AIC\)。350 题中 22 题金标为 yes/no，两阅读器从不输出 yes/no，这些题全得零 F1。
 
 \section{相关工作}
 
@@ -235,7 +235,7 @@ r(S)=1-\frac{\big|\bigcup_{t\in S}T_t\big|}{\sum_{t\in S}|T_t|},
 
 \subsection{开源资源、模型与实现}
 
-\noindent\textbf{代码仓库：}\url{https://github.com/LOT-1/shu-info-theory-week12-code-public}（含数据划分、逐题结果与复现脚本，逐题结果在\texttt{results/}目录）。
+\noindent\textbf{代码仓库：}\url{https://github.com/LOT-1/shu-info-theory-week12-code-public}（含数据划分、复现脚本与逐题结果，结果位于\texttt{results/}目录）。
 
 数据为 \mbox{HotpotQA} 官方开发集干扰段版本（CC BY-SA 4.0），除清理空白外未改动；端到端用 SQuAD 2.0 微调、未在 \mbox{HotpotQA} 上训练的 BERT-base 与 DistilBERT-base，细节见\texttt{code/onnx\_reader.py}；结果图由\texttt{code/fig\_main.py}等脚本绘制。消融名\texttt{Graph-Cover w/o graph/q-entity/novelty}指从该模型中删去对应一项，而非另行训练。
 
