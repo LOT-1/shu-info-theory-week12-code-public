@@ -1,0 +1,54 @@
+[
+ {
+  "a": "IG-Graph",
+  "b": "w/o q-entity",
+  "K": "3",
+  "metric": "Recall",
+  "type": "bridge",
+  "diff": 0.01060070671378092,
+  "lo": -0.012367491166077738,
+  "hi": 0.0353356890459364,
+  "wins": 16,
+  "losses": 16,
+  "n": 283
+ },
+ {
+  "a": "IG-Graph",
+  "b": "w/o q-entity",
+  "K": "3",
+  "metric": "Recall",
+  "type": "comparison",
+  "diff": 0.39552238805970147,
+  "lo": 0.3358208955223881,
+  "hi": 0.44776119402985076,
+  "wins": 51,
+  "losses": 0,
+  "n": 67
+ },
+ {
+  "a": "IG-Graph",
+  "b": "w/o graph",
+  "K": "3",
+  "metric": "Recall",
+  "type": "bridge",
+  "diff": 0.14487632508833923,
+  "lo": 0.11307420494699646,
+  "hi": 0.17495583038869272,
+  "wins": 94,
+  "losses": 13,
+  "n": 283
+ },
+ {
+  "a": "IG-Graph",
+  "b": "w/o graph",
+  "K": "3",
+  "metric": "Recall",
+  "type": "comparison",
+  "diff": -0.029850746268656716,
+  "lo": -0.05970149253731343,
+  "hi": -0.007462686567164179,
+  "wins": 0,
+  "losses": 4,
+  "n": 67
+ }
+]

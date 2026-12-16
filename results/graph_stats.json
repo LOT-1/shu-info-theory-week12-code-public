@@ -1,0 +1,17 @@
+{
+  "n_questions": 500,
+  "nodes_per_question": 10,
+  "threshold": 0.02,
+  "seed": 20261203,
+  "edges_mean": 27.11,
+  "edges_median": 28.0,
+  "edges_min": 1,
+  "edges_max": 45,
+  "density_mean": 0.602,
+  "degree_mean": 5.45,
+  "degree_median": 6.0,
+  "edge_weight_mean": 0.14,
+  "edge_weight_median": 0.056,
+  "zero_edge_questions": 0,
+  "zero_edge_rate": 0.0
+}

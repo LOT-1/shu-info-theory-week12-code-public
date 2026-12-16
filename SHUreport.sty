@@ -1,0 +1,86 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{SHUreport}[2026/12/14 Shanghai University course paper style]
+
+\RequirePackage{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{booktabs}
+\RequirePackage{tabularx}
+\RequirePackage{array}
+\RequirePackage{multirow}
+\RequirePackage{makecell}
+\RequirePackage{amsmath}
+\RequirePackage{amssymb}
+\RequirePackage{xurl}
+\RequirePackage{enumitem}
+\RequirePackage{setspace}
+\RequirePackage{caption}
+\RequirePackage{fancyhdr}
+
+\definecolor{SHUblue}{RGB}{0,58,140}
+
+% Chinese Song and a Times-compatible Latin face; both are available in TeX Live
+% and on Overleaf, so the file does not depend on a local font installation.
+\setmainfont{TeX Gyre Termes}
+\setsansfont{TeX Gyre Heros}
+
+\geometry{
+  left=2.5cm,
+  right=2.5cm,
+  top=2.5cm,
+  bottom=2.5cm,
+  headheight=15pt,
+  headsep=0.35cm,
+  footskip=0.9cm
+}
+
+\linespread{1.24}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.02}
+\setlength{\emergencystretch}{3em}
+\setlength{\Urlmuskip}{0mu plus 1mu}
+
+% Section headings follow the course-paper template: centred first-level
+% headings, left-aligned second-level headings, both in bold Song/heiti.
+\ctexset{
+  section/format = {\bfseries\zihao{3}\centering},
+  section/aftername = \quad,
+  section/beforeskip = 0.68\baselineskip,
+  section/afterskip = 0.34\baselineskip,
+  subsection/format = {\bfseries\zihao{4}\raggedright},
+  subsection/aftername = \quad,
+  subsection/beforeskip = 0.48\baselineskip,
+  subsection/afterskip = 0.2\baselineskip
+}
+
+\captionsetup{font=small,labelsep=colon,justification=centering,skip=5pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\small 上海大学课程论文}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyhead[C]{\small 上海大学课程论文}%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+\renewcommand{\refname}{参考文献}
+\renewcommand{\contentsname}{目录}
+\setcounter{tocdepth}{2}
+
+\usepackage[colorlinks=true,linkcolor=SHUblue,citecolor=SHUblue,urlcolor=SHUblue]{hyperref}
+
+\endinput
+
+
+
+
+

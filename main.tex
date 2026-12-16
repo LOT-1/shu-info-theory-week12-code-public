@@ -1,0 +1,315 @@
+\documentclass[12pt,a4paper,oneside,fontset=fandol]{ctexart}
+\usepackage{SHUreport}
+\xeCJKsetup{CJKecglue={}}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\hypersetup{
+  linkcolor=black, citecolor=black, urlcolor=black,
+  pdftitle={信息增益的失效边界：Graph-RAG节点选择的度量与诊断——基于信息增益的Graph-RAG知识检索优化},
+  pdfauthor={郑宜桥},
+  pdfsubject={上海大学未来技术学院 综合课题（第12周）},
+  pdfkeywords={Graph-RAG, 信息增益, 多跳问答, 证据召回, 冗余, 检索成本}
+}
+
+\newcommand{\AIC}{\mathrm{AIC}_{\mathrm{ctx}}}
+\newcommand{\SIC}{\mathrm{SIC}}
+
+\setcounter{tocdepth}{2}
+\setlength{\emergencystretch}{5em}
+\tolerance=2000
+\setlength{\textfloatsep}{4pt plus 1pt minus 1pt}
+\setlength{\intextsep}{4pt plus 1pt minus 1pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\captionsetup{skip=2pt}
+\setlength{\abovedisplayskip}{2pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{3pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{3pt plus 1pt}
+\setlength{\belowdisplayshortskip}{3pt plus 1pt}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\arraystretch}{0.98}
+\raggedbottom
+
+\begin{document}
+
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{0.6cm}
+
+\includegraphics[width=10.6cm]{figures/shu_logo_cover.png}\\[3.4cm]
+
+{\bfseries\zihao{3}综合课题（第12周）课程论文}\\[0.85cm]
+{\bfseries\zihao{3}\underline{信息增益的失效边界：Graph-RAG节点选择的度量与诊断}}\\[0.12cm]
+{\bfseries\zihao{3}\underline{——基于信息增益的Graph-RAG知识检索优化}}\\[3.5cm]
+
+{\zihao{4}
+\renewcommand{\arraystretch}{1.9}
+\begin{tabular}{r@{\hspace{0.55em}}l}
+{姓\quad 名} & \underline{\makebox[8.0cm][c]{郑宜桥}}\\
+{学\quad 号} & \underline{\makebox[8.0cm][c]{25121628}}\\
+{学\quad 院} & \underline{\makebox[8.0cm][c]{上海大学未来技术学院}}\\
+\end{tabular}}
+
+\vfill
+{\zihao{4} 2026年12月}
+\end{center}
+\end{titlepage}
+
+\pagenumbering{arabic}
+\setcounter{page}{2}
+\pagestyle{fancy}
+
+\tableofcontents
+\vspace{-0.4em}
+\noindent\rule{\textwidth}{0.4pt}
+\vspace{0.1em}
+\begin{center}
+{\bfseries\zihao{4}摘\quad 要}
+\end{center}
+\begingroup
+\fontsize{10}{12.5}\selectfont
+\setlength{\parindent}{2em}
+\hspace*{2em}多跳问答的候选池中只有少数段落能拼出完整证据链。本文在HotpotQA干扰段设定下抽取500题，以段落为节点构图，同池比较词法相关度、信息增益、图连接与题干覆盖的排序。350道留出题上，图增强选择器三段预算的段落召回为0.817，同池BM25为0.614；单段信息增益调参权重为0，单独使用不如BM25。排序收益主要来自补全桥接证据，降低冗余与“答案出现在上下文里”都不等于证据齐全。\par
+\par\noindent\textbf{关键词：}Graph-RAG；信息增益；多跳问答；证据召回；冗余；检索成本\par
+\endgroup
+\clearpage
+
+\section{引言}
+
+设想问题是“某项发明的发明人毕业于哪所大学”，需两段分别给出两跳事实。检索增强生成把外部文本拼入上下文\cite{ref1}，多跳问答须沿桥接实体连接事实；HotpotQA干扰段设定每题十候选段中仅两段是证据\cite{ref2}，固定预算下排序比多给段落更关键。本文抽取500题，按BM25取候选，再综合相关度、图连接、题干覆盖与信息增益逐段选择，并在同一候选池上比较基线。收益主要来自排序；MMR降低冗余但召回几乎不变；单段信息增益权重被调到0，单独使用0.573低于BM25的0.614，它奖励“点名答案”而非补齐第二跳（第2.2节）。
+
+\section{信息论框架}
+
+\subsection{后验、熵与信息增益}
+
+记答案为随机变量\(A\)。\(\mathcal P\)为一题的十个候选段，\(\mathcal C=\bigcup_{t\in\mathcal P}C(t)\)为候选答案集，\(C(t)\)是段落\(t\)按问句类型抽取的候选答案表。对段落\(t\)和候选\(c\)，单段支持为
+\[
+w_t(c)=r_t\bigl(1+\log n_t(c)\bigr),
+\]
+其中\(r_t\)是题内归一化的BM25相关度，\(n_t(c)\)是\(c\)在段内与题干共享实词的句子内出现次数（按共享词加权）。若已选集合\(S\)中有多段含\(c\)，记\(S_c=\{t\in S:c\in C(t)\}\)，按\(w_t(c)\)从高到低排为\(t_0,t_1,\dots\)，靠后的贡献按\(1/(1+i)\)递减：
+\[
+s_c(S)=\sum_{i=0}^{|S_c|-1}\frac{w_{t_i}(c)}{1+i}.
+\]
+结合语料词频先验\(\pi_c\)，后验为
+\[
+p(c\mid S)=\frac{\exp\bigl(\kappa\log\pi_c+\beta s_c(S)\bigr)}
+{\sum_{c'\in\mathcal C}\exp\bigl(\kappa\log\pi_{c'}+\beta s_{c'}(S)\bigr)},
+\]
+取\(\kappa=0.6\)、\(\beta=2.5\)。先验给底分，入选段越相关、同一候选在多段出现越集中，支持越高，后段加分递减。该后验是可复现的工作模型，不是真实阅读器分布；金标答案不在\(\mathcal C\)中时无法分配质量（第2.2节）。
+
+熵为
+\[
+H(A\mid S)=-\sum_{c\in\mathcal C}p(c\mid S)\log p(c\mid S).
+\]
+加入\(t\)后，把\(t\)的作用压缩为候选答案变量\(C_t\)：取值于\(C(t)\)，且\(p(C_t=c\mid S)\propto w_t(c)\)；\(C(t)\)为空时约定\(\Delta H=0\)。若给定\(S\)后\(p(a\mid S,t)=p(a\mid S,C_t)\)，则条件熵为
+\[
+H(A\mid S\cup\{t\})=H(A\mid S,C_t),
+\]
+信息增益为
+\[
+\Delta H(t\mid S)=H(A\mid S)-H(A\mid S\cup\{t\})
+=I(A;C_t\mid S).
+\]
+它度量知道\(C_t\)后关于\(A\)的不确定性减少量，非负且不超过当前熵（下节证明）；该式是模型假设，不是普遍定理；熵与互信息的定义沿用经典信息论\cite{ref3}。
+
+候选答案按问句类型抽取：年份取数字，大写片段取人名、地名，引号串取实体；只保留与问题共享实词的句子并加权计数。增益用当前熵归一化为\(\tilde I=I(A;C_t\mid S)/H(A\mid S)\)，取值0至1；是非题候选表退化时置0，并列保持原顺序。
+
+\subsection{单段信息增益的上界与失效}
+
+\textbf{命题1.}\ 对任意已选集合\(S\)和段落\(t\)，
+\[
+0\le I(A;C_t\mid S)\le H(A\mid S).
+\]
+右端只有当加入\(t\)后的后验退化为单点分布时取到；有限参数下一般只能逼近。若\(S=\emptyset\)、\(C(t)=\mathcal C\)且\(w_t(c)\)为常数，则\(I(A;C_t\mid\emptyset)=0\)。
+
+\textbf{证明.}\ 由\(H(A\mid S,C_t)\ge0\)得
+\[
+I(A;C_t\mid S)=H(A\mid S)-H(A\mid S,C_t)\le H(A\mid S),
+\]
+当且仅当\(H(A\mid S,C_t)=0\)时取等。若\(S=\emptyset\)、\(C(t)=\mathcal C\)且\(w_t(c)\equiv w\)，则加入\(t\)后每个候选的指数都增加\(\beta w\)，后验不变，故\(\Delta H=0\)。\hfill\(\square\)
+
+\textbf{推论1.}\ 若段落\(t\)的候选表为空，则其增益为零；若\(t\)只复述一个候选，则增益可接近上界。前者可能正是桥接段，后者可能只是复述段；因此，单段增益与“补齐证据”并不等价。
+
+严格零增益只出现在\(C(t)=\emptyset\)、\(S=\emptyset\)或各候选支持相同等退化情形，实际更常见的是增益很低。图\ref{fig:mechanism}概括原因：复述段把候选表集中到答案，后验移动大、增益高却不补证据；桥接段不引入答案候选，即使补齐关键一跳，增益仍低。候选表只覆盖不到六成金标答案，另有二十余题为空；未覆盖时只是噪声候选间重分配概率。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily\small,
+  box/.style={draw=black!45, rounded corners=2pt, line width=0.45pt,
+              minimum height=1.08cm, inner sep=4pt, align=center},
+  key/.style={box, fill=black!7},
+  arr/.style={-{Latex[length=1.8mm]}, draw=black!60, line width=0.55pt}
+]
+\node[anchor=east, font=\sffamily\small\bfseries] at (-0.1,1.05) {复述段};
+\node[box, anchor=west, minimum width=4.75cm] (a1) at (0.15,1.05) {候选表集中在单答案\\$C(t)=\{c^{*}\}$};
+\node[box, anchor=west, minimum width=3.2cm] (a2) at (5.35,1.05) {权重与后验\\向$c^{*}$集中};
+\node[key, anchor=west, minimum width=3.4cm] (a3) at (9.0,1.05) {$\Delta H$高\\奖励“点名答案”};
+\draw[arr] (a1) -- (a2);
+\draw[arr] (a2) -- (a3);
+\node[anchor=east, font=\sffamily\small\bfseries] at (-0.1,-1.05) {桥接段};
+\node[box, anchor=west, minimum width=4.75cm] (b1) at (0.15,-1.05) {候选表为空或只含新实体\\$C(t)=\varnothing$};
+\node[box, anchor=west, minimum width=3.2cm] (b2) at (5.35,-1.05) {候选分布\\几乎不变};
+\node[box, anchor=west, minimum width=3.4cm] (b3) at (9.0,-1.05) {$\Delta H\approx0$\\不奖励“补齐证据”};
+\draw[arr] (b1) -- (b2);
+\draw[arr] (b2) -- (b3);
+\end{tikzpicture}
+\caption{复述段与桥接段的信息增益}
+\label{fig:mechanism}
+\end{figure}
+
+\subsection{冗余率}
+
+冗余率定义为
+\[
+r(S)=1-\frac{\big|\bigcup_{t\in S}T_t\big|}{\sum_{t\in S}|T_t|},
+\]
+\(T_t\)为段落内容词集，\(r(S)\)越高表示选中段之间重复词越多；本文只作相对比较。
+
+\subsection{诊断用的分解}
+
+记答案在上下文率\(\AIC\)为答案串是否留在拼接上下文，证据补齐率\(\SIC\)为两段金标是否都进入上下文。整批题上\(\AIC=P\cdot L\cdot\rho\)：P为答案在候选池内的概率，L为含答案段入选的条件概率，\(\rho\)为含答案句被拼接保留的概率。\(\AIC\)不判断证据是否补齐，两套上下文只要都含答案串就都记1，故不能当排序分数。
+
+\section{相关工作}
+
+多跳检索或先把段落连成实体图再汇总\cite{ref4}，或扩大候选池后在预算内选句，如子模最大化\cite{ref5}、句级BM25\cite{ref6}与MMR\cite{ref7}。本文沿第二条路线，同池比较图平滑与信息增益，不调用大模型，图只用于段落打分；并用熵决定“先选哪段”，而非“是否继续检索”的停止准则。
+
+\section{方法}
+
+\subsection{数据与字段}
+
+HotpotQA开发集干扰段版本共7405题，全部高难度；按种子20261203抽500题，前150调参、后350留出（桥接283、比较67）。每题含问题、十个候选段、答案、题型、支撑段及支撑句；答案与支撑段仅用于评测，策略不可见；每题固定十段，不扩池。
+
+\subsection{局部图}
+
+每题十段作节点，边权为实体IDF重合0.45、标题互引0.35、TF-IDF余弦0.20之和，低于0.02的边丢弃；平均27条边、度5，无孤立题。以BM25为起点做个性化PageRank（PPR）得图排序分，供种子选择与Graph-BM25使用；图不含答案、只建一次。IDF、实体表与图结构在500题上一次性统计，用了留出题文本但不含金标（转导式设定），同池比较不受影响，绝对数值可能略偏乐观。
+
+\subsection{选择器与基线}
+
+以BM25为主项、约三成权重加PPR分数，取最高段作种子并直接选作第一段；候选池为BM25前10段与种子强邻居（边权\(\ge0.25\)）的并集。
+
+随后逐段贪心（下称IG-Graph）：\(\mathrm{nov}(t)\)为未被已选段覆盖的IDF词比例，\(g(t)\)为与已选段的最大边权（乘2截到1），\(\mathrm{qt}(t)\)在题干点名若干段标题且仍有未选者时取剩余标题数倒数，否则为0；归一化信息增益也作为第五项参与调参，但权重为0，正式选段只用
+\[
+\mathrm{score}(t)=0.2r_t+0.15\,\mathrm{nov}(t)+0.3\,g(t)+0.4\,\mathrm{qt}(t).
+\]
+
+150题上小网格调参并微调新颖度、图支持，得信息增益权重0、相关度0.2、新颖度0.15、图支持0.3、池取BM25前10；0在非负权重边界，只说明这套网格与后验下未观察到可检出增益。
+
+对照为BM25、TF-IDF、BM25+MMR与Graph-BM25；实体、IDF与先验只由500题候选段统计，选择器不读答案与支撑段，分数只在题内比较。
+
+\subsection{指标与统计}
+
+段落召回按金标段计：两段各0.5，全中为完整证据召回1；句召回按支撑句所属段是否入选计。词数按空白切分，每千词召回=段落召回/词数\(\times1000\)；答案可得性为选中段至少一段含答案串（去冠词、忽略大小写与标点）的题比例，看三、五段预算；冗余按第2.3节。置信区间由350题配对bootstrap（4000次）给出，只描述抽样波动，非等效性检验，未校正多重比较。
+
+\subsection{开源资源、模型与实现}
+
+数据为HotpotQA官方开发集干扰段版本（CC BY-SA 4.0），除清理空白外未改动；BM25、TF-IDF、MMR与PPR均用Python实现，未调用检索库。端到端用未在HotpotQA训练的BERT-base（约1.1亿参数，8位量化）与DistilBERT-base（约6600万参数）作固定阅读器，输入与推理见\texttt{code/onnx\_reader.py}。代码在\texttt{code/}，逐题记录与置信区间在\texttt{results/}，正文数值可复算；说明见\texttt{code/README.md}。
+
+\section{结果}
+
+以下看选择准确率、冗余、预算效率、组件归因、端到端与诊断；图\ref{fig:main}为总体对照，图\ref{fig:abl}为消融。
+
+\subsection{节点选择与证据覆盖}
+
+图\ref{fig:main}最左段落召回中，IG-Graph两档预算都最靠右：三段0.817、同池BM25 0.614，区间不跨零，两段证据补齐比例近翻倍；BM25放到五段仍不及三段IG-Graph，句召回与答案可得性排序相同。
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig_main_cn.png}
+\caption{同池对照总览}
+\label{fig:main}
+\end{figure}
+
+去掉题干覆盖主要伤比较题，去掉图支持主要伤桥接题：前者靠题干点出的另一实体，后者靠实体边。只用信息增益时金标占比更低，复述干扰段未增多，更像桥接段被挤掉。
+
+\subsection{冗余与召回的关系}
+
+若冗余是瓶颈，BM25+MMR降低冗余后召回应升，但几乎没变；IG-Graph冗余与BM25相近，召回却高很多。限制召回的是缺另一跳；预算放宽到五段，冗余升、召回增长有限，每千词召回反降。
+
+
+
+\subsection{预算效率与排序质量}
+
+三段预算的IG-Graph召回高于五段BM25，词数少近四成，每千词召回近后者两倍；把BM25压到三段，召回反降。少本身不产生收益，排序够好、能提前第二跳时，压缩上下文才转化为效率。
+
+\subsection{组件归因}
+
+图\ref{fig:abl}以完整IG-Graph（0.817）为基准：去掉图支持、去掉题干覆盖分别降0.111与0.084，区间均不跨零；其余配置贴近零线，去掉新颖度或调大信息增益权重的区间跨零，仅留信息增益时0.573，低于BM25的0.614。有效项是“接得上”与“题干实体被覆盖”，问题更可能在单段形式与后验构造。
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/fig_ablation_cn.png}
+\caption{组件消融结果}
+\label{fig:abl}
+\end{figure}
+
+
+
+\subsection{端到端：固定阅读器上的效果}
+
+各方法前三段按224词上限拼接（平均约190词），交给未在本数据训练的BERT-base与DistilBERT，评F1与EM：IG-Graph使F1由0.192/0.198升至0.248/0.264，区间均不跨零；EM由0.134/0.117升至0.160/0.174，前者区间跨零、后者不跨零。仅图平滑的Graph-BM25在BERT上跨零，在DistilBERT上不跨零但仅约一半。SQuAD 2.0模型只抽单片段、不做多跳推理，绝对分偏低，此处只作对输入顺序敏感的探针。
+
+\subsection{诊断：答案可得性与证据充分性}
+
+BM25的\(\AIC\)/\(\SIC\)为0.517/0.326，IG-Graph为0.674/0.649。逐句拼接跳过放不下的句子，\(\SIC\)要求两段齐全，故低于段落召回；\(\AIC\)分解显示差异来自含答案段是否入选，拼接丢失很少。答案进入上下文仍有约六成答错，未进入也偶有答对。
+
+\section{讨论与结论}
+
+收益主要来自排序；未观察到冗余是瓶颈；单段信息增益没有有效排序信号。图连接补桥接证据，题干覆盖补另一实体，均不经熵降项。
+
+边界：仅HotpotQA高难度桥接与比较题，单种子，主要区间半宽约0.03且未校正多重比较；召回不判语义等价，答案匹配漏同义改写；仅用BM25检索；后验是未调参、前提未干预的工作模型；候选表覆盖只是必要条件。正式选择器不依赖后验参数。
+
+判据：熵类排序项需同时有金标覆盖与候选间权重区分度，缺一即在噪声候选间重分配；识别段落互补需把变量提升到段落对或集合。后续可用阅读器分布构造后验，并将题干覆盖扩展到多跳实体链。
+
+\begin{thebibliography}{99}\raggedright\vspace*{-0.35\baselineskip}\fontsize{8.0}{8.6}\selectfont\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
+
+\setlength{\itemsep}{0pt}
+\setlength{\parskip}{0pt}
+\bibitem{ref1} Lewis P, Perez E, Piktus A, et al. Retrieval-augmented generation for knowledge-intensive NLP tasks[C]//NeurIPS. 2020.
+
+\bibitem{ref2} Yang Z, Qi P, Zhang S, et al. HotpotQA: A dataset for diverse, explainable multi-hop question answering[C]//EMNLP. 2018: 2369-2380.
+
+\bibitem{ref3} Shannon C E. A mathematical theory of communication[J]. Bell System Technical Journal, 1948, 27(3): 379-423.
+
+\bibitem{ref4} Edge D, Trinh H, Cheng N, et al. From local to global: A graph RAG approach to query-focused summarization[EB/OL]. arXiv:2404.16130, 2024.
+
+\bibitem{ref5} Nemhauser G L, Wolsey L A, Fisher M L. An analysis of approximations for maximizing submodular set functions—I[J]. Mathematical Programming, 1978, 14: 265-294.
+
+\bibitem{ref6} Robertson S, Zaragoza H. The probabilistic relevance framework: BM25 and beyond[J]. FnTIR, 2009, 3(4): 333-389.
+
+\bibitem{ref7} Carbonell J, Goldstein J. The use of MMR, diversity-based reranking for reordering documents and producing summaries[C]//SIGIR. 1998: 335-336.
+
+\end{thebibliography}
+
+\end{document}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
