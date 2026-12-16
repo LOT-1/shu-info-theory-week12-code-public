@@ -86,7 +86,7 @@
 
 \section{引言}
 
-检索增强生成把外部文本拼入上下文\cite{ref1}，多跳问答还要沿桥接实体连接两跳事实；HotpotQA 干扰段设定每题最多十个候选段，其中通常只有两段是证据\cite{ref2}，固定预算下排序比多给段落更关键。本文抽取 500 题，在每题候选段内，以 BM25 为起点综合相关度、图连接、题干覆盖与后验熵降逐段选择，并与同池基线比较。实验显示收益主要来自排序：MMR 降低冗余但召回几乎不变；熵降项调参权重为 0，单独使用低于 BM25，其分数更偏向点名答案的复述段，对补齐第二跳帮助有限。
+要回答“这部小说的作者出生在哪座城市”，需要一段说明作者、另一段说明出生地；若前几段都在反复介绍这部小说，出生地那一段就可能被漏掉。检索增强生成把外部文本拼入上下文\cite{ref1}，多跳问答还要沿桥接实体连接两跳事实；HotpotQA 干扰段设定每题最多十个候选段，通常只有两段是证据\cite{ref2}，固定预算下排序比多给段落更关键。本文抽取 500 题，在每题候选段内以 BM25 为起点，综合相关度、图连接、题干覆盖与后验熵降逐段选择，并与同池基线比较。实验显示收益主要来自排序：MMR 降低冗余但召回几乎不变；熵降项调参权重为 0，单独使用低于 BM25，其分数更偏向点名答案的复述段，对补齐第二跳帮助有限。
 
 \section{信息论框架}
 
@@ -136,7 +136,7 @@ h(S)=-\sum_{c\in\mathcal C}p(c\mid S)\log p(c\mid S),
 \]
 经上式的截断归一化后才落在 0 至 1。不同分布可有相同熵，加入单个段落也不保证熵降。
 
-图\ref{fig:mechanism}是可能机制而非定律：复述段把候选表集中到答案，熵降高却不补证据；桥接段不引入答案候选，即使补齐关键一跳，熵降仍低。350 题中 22 题候选表为空；328 个非空表中 179 个覆盖金标答案（54.6\%，按全样本计 51.1\%）。未覆盖时，熵降只在噪声候选间重分配概率，覆盖不足仍需分组实证检验。
+图\ref{fig:mechanism}是可能机制而非定律：复述段把候选表集中到答案，熵降高却不补证据；桥接段不引入答案候选，即使补齐关键一跳，熵降仍低。350 题中 22 题候选表为空；328 个非空表中 179 个覆盖金标答案（54.6\%，按全样本计 51.1\%）。覆盖不足时，熵降只在噪声候选间重分配概率。
 
 \begin{figure}[H]
 \centering
@@ -176,7 +176,7 @@ r(S)=1-\frac{\big|\bigcup_{t\in S}T_t\big|}{\sum_{t\in S}|T_t|},
 
 全文统一答案匹配：小写化，去标点和冠词，压缩空白，按词边界匹配。段落答案可得性是选中段至少一段含答案串的题比例。\(\AIC\)按截断后仍完整保留的句子计算；\(\PCov\)只要求每个金标段落至少有一句进入输入，不要求是金标支持句；金标句覆盖率另计保留的金标句比例。句级召回按支撑句所属段是否入选计，不作独立句检索指标。
 
-池内答案率\(P\)为 0.934；三段段落答案可得性在 BM25 与 Graph-Cover 下为 0.531 和 0.717，阅读器可见\(\AIC\)为 0.517 和 0.674。三者对应候选池、选中段与打包句子，采样对象不同，不能写成条件概率链\(\AIC=P\cdot L\cdot\rho\)。350 题中 22 题金标为 yes/no；两阅读器从未输出 yes/no，按官方规则复核后数值不变，这些题全得零 F1。
+池内答案率\(P\)为 0.934；三段段落答案可得性在 BM25 与 Graph-Cover 下为 0.531 和 0.717，阅读器可见\(\AIC\)为 0.517 和 0.674。三者对应候选池、选中段与打包句子，采样对象不同，不能写成条件概率链\(\AIC=P\cdot L\cdot\rho\)。350 题中 22 题金标为 yes/no，两阅读器从不输出 yes/no，这些题全得零 F1。
 
 \section{相关工作}
 
@@ -213,7 +213,7 @@ r(S)=1-\frac{\big|\bigcup_{t\in S}T_t\big|}{\sum_{t\in S}|T_t|},
 
 \subsection{数据与字段}
 
-HotpotQA 开发集干扰段版本共 7405 题，均属高难度。按固定种子 20261203 抽 500 题，前 150 题调参，后 350 题留出。每题至多十个候选段；金标只用于评测，候选池固定。官方数据有 60 题不足十段；500 题中 4 题、350 道留出题中 2 题不足十段，均无重复标题。Graph-Cover 三段 349 题、五段 348 题选满，其余按实际节点数截断。
+HotpotQA 开发集干扰段共 7405 题，按固定种子 20261203 抽 500 题，前 150 题调参、后 350 题留出。每题至多十个候选段；金标只用于评测，候选池固定。官方数据有 60 题不足十段；500 题中 4 题、350 道留出题中 2 题不足十段，均无重复标题。Graph-Cover 三段 349 题、五段 348 题选满，其余按实际节点数截断。
 
 \subsection{局部图}
 
@@ -227,7 +227,7 @@ HotpotQA 开发集干扰段版本共 7405 题，均属高难度。按固定种�
 \]
 其中\(\mathrm{nov}(t)\)为未被已选段覆盖的 IDF 权重比例，\(g(t)\)为与已选段最大边权（乘 2 截到 1），\(\mathrm{qt}(t)\)为题干剩余标题数倒数（未点名或无剩余为 0）。熵降作为第五项参与调参，权重\(w_{\Delta h}\)落在非负下界 0，正式模型即上式四项。Graph-Cover 指这一图覆盖选择器；非零熵降版记作 Graph-Cover\(+\Delta h\)，仅保留熵降项、其余归零的版本记作 Seed\(+\Delta h\)，仍固定在 BM25+PPR 种子之后排序，不是独立检索器。
 
-对照为 BM25、TF-IDF、BM25+MMR 与 Graph-BM25；实体、IDF 与先验只由候选段统计，不读答案与支撑段。
+对照为 BM25、TF-IDF、BM25+MMR 与 Graph-BM25。
 
 \subsection{指标与统计}
 
@@ -235,7 +235,7 @@ HotpotQA 开发集干扰段版本共 7405 题，均属高难度。按固定种�
 
 \subsection{开源资源、模型与实现}
 
-数据为 HotpotQA 官方开发集干扰段版本（CC BY-SA 4.0），除清理空白外未改动；Split 题号、哈希与复现脚本在仓库中。全流程仅用 Python 实现。端到端用 SQuAD 2.0 微调、未在 HotpotQA 上训练的 BERT-base 与 DistilBERT-base，细节见\texttt{code/onnx\_reader.py}；结果图由\texttt{code/fig\_main.py}等脚本绘制。代码与复现说明见 GitHub 仓库\footnote{\url{https://github.com/LOT-1/shu-info-theory-week12-code-public}}，逐题结果在\texttt{results/}；消融名\texttt{Graph-Cover w/o graph/q-entity/novelty}指从该模型中删去对应一项，而非另行训练。
+数据为 HotpotQA 官方开发集干扰段版本（CC BY-SA 4.0），除清理空白外未改动；Split 题号、哈希与复现脚本在仓库中。端到端用 SQuAD 2.0 微调、未在 HotpotQA 上训练的 BERT-base 与 DistilBERT-base，细节见\texttt{code/onnx\_reader.py}；结果图由\texttt{code/fig\_main.py}等脚本绘制。代码与复现说明见 GitHub 仓库\footnote{\url{https://github.com/LOT-1/shu-info-theory-week12-code-public}}，逐题结果在\texttt{results/}；消融名\texttt{Graph-Cover w/o graph/q-entity/novelty}指从该模型中删去对应一项，而非另行训练。
 
 打包的 224 词预算只计句子正文，每句前重复加入的段标题另计且不计入预算；阅读器再按 384 WordPiece 截断。仓库不含 ONNX 权重，无法重跑推理；用共享公开词表重建输入复算，每个阅读器 1400 条中 798 条含标题后超过 224 词（最大 300）、206 条超过 384（最大 496）。按可见句子重算，每个阅读器 8 条\(\AIC\)、6 条\(\PCov\)改变；下文端到端值为该口径，预测与 F1/EM 保持封存值。
 
@@ -243,11 +243,11 @@ HotpotQA 开发集干扰段版本共 7405 题，均属高难度。按固定种�
 
 \subsection{节点选择与证据覆盖}
 
-图\ref{fig:main}左上为段落召回：Graph-Cover 三段达到 0.817，同池 BM25 为 0.614，配对差 0.203，95\% 区间 [0.169, 0.237]；完整证据召回由 0.337 升至 0.671，差 0.334，区间 [0.277, 0.391]。三段 Graph-Cover 已超过五段 BM25（0.817 对 0.723），段落答案可得性由 0.531 升至 0.717，区间 [0.137, 0.234]。
+图\ref{fig:main}左上为段落召回：Graph-Cover 三段达到 0.817，同池 BM25 为 0.614，配对差 0.203，95\% 区间 [0.169, 0.237]；完整证据召回由 0.337 升至 0.671（118 题对 235 题），差 0.334，区间 [0.277, 0.391]。三段 Graph-Cover 已超过五段 BM25（0.817 对 0.723），段落答案可得性由 0.531 升至 0.717，区间 [0.137, 0.234]。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.74\textwidth]{figures/fig_main_cn.png}
+\includegraphics[width=0.64\textwidth]{figures/fig_main_cn.png}
 \caption{同池对照总览：五种策略在三段与五段预算下的六项指标}
 \label{fig:main}
 \end{figure}
@@ -264,18 +264,18 @@ HotpotQA 开发集干扰段版本共 7405 题，均属高难度。按固定种�
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.60\textwidth]{figures/fig_ablation_cn.png}
+\includegraphics[width=0.50\textwidth]{figures/fig_ablation_cn.png}
 \caption{留出集消融与熵降权重敏感性（配对差值与 95\% 区间）}
 \label{fig:abl}
 \end{figure}
 
 \subsection{端到端：固定阅读器上的效果}
 
-各方法选段按 224 词预算拼接，交给 BERT-base 与 DistilBERT-SQuAD2。\mbox{图\ref{fig:e2e}(a)}中，Graph-Cover 两阅读器 F1 为 0.248 和 0.264，BM25 为 0.192 和 0.198，差 0.056（[0.023, 0.090]）与 0.066（[0.034, 0.102]）；Graph-BM25 居中，DistilBERT 较 BM25 高 0.032（[0.003, 0.062]），BERT 高 0.015 但区间跨零；Graph-Cover 较 Graph-BM25 再高 0.041（[0.013, 0.072]）与 0.034（[0.005, 0.067]）。EM 同向更弱：BERT 0.134 到 0.160，差 0.026（[-0.003, 0.057]）；DistilBERT 0.117 到 0.174，差 0.057（[0.029, 0.089]）。SQuAD 2.0 只抽单片段，绝对分偏低，仅作顺序探针；22 道 yes/no 题全得零分。
+各方法选段按 224 词预算拼接，交给 BERT-base 与 DistilBERT-SQuAD2。\mbox{图\ref{fig:e2e}(a)}中，Graph-Cover 两阅读器 F1 为 0.248 和 0.264，BM25 为 0.192 和 0.198，差 0.056（[0.023, 0.090]）与 0.066（[0.034, 0.102]）；Graph-BM25 居中，Graph-Cover 较其再高 0.041（[0.013, 0.072]）与 0.034（[0.005, 0.067]）。EM 同向更弱：BERT 差 0.026（[-0.003, 0.057]）、DistilBERT 差 0.057（[0.029, 0.089]）。SQuAD 2.0 只抽单片段，绝对分偏低，仅作顺序探针；22 道 yes/no 题全得零分。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.64\textwidth]{figures/fig_e2e_cn.png}
+\includegraphics[width=0.54\textwidth]{figures/fig_e2e_cn.png}
 \caption{端到端 F1 与三段预算的输入侧诊断}
 \label{fig:e2e}
 \end{figure}
@@ -284,33 +284,33 @@ HotpotQA 开发集干扰段版本共 7405 题，均属高难度。按固定种�
 
 \mbox{图\ref{fig:e2e}(b)}对比三段指标：Graph-Cover 的\(\AIC\)由 0.517 升至 0.674，\(\PCov\)由 0.326 升至 0.640，金标句覆盖率由 0.598 升至 0.783。\(\PCov=1\) 但金标句覆盖不足 1 的题，BM25 有 6 题、Graph-Cover 有 10 题，故段覆盖不足以说明证据充分；\(\AIC=1\) 而 F1\(=0\) 的记录 BM25 为 112/181、Graph-Cover 为 142/236，\(\AIC<1\) 但 F1\(>0\) 各为 11 条。
 
-按\(\PCov\)分组：共同覆盖 96 题 F1 0.318 到 0.350（贡献 0.009），新增覆盖 128 题 0.107 到 0.279（0.063），丢失覆盖 18 题 0.416 到 0.037（\(-0.019\)），均未覆盖 108 题 0.144 到 0.155（0.003）。收益主要来自新增覆盖，但绝对 F1 仍低，证据覆盖只是必要条件。
+按\(\PCov\)分组，新增覆盖的 128 题 F1 由 0.107 升到 0.279（贡献 0.063），丢失覆盖的 18 题由 0.416 跌到 0.037（\(-0.019\)），共同覆盖与均未覆盖的题变化很小。收益主要来自新增覆盖，但绝对 F1 仍低，证据覆盖只是必要条件。
 
 \section{讨论与结论}
 
-收益主要来自排序：冗余不是瓶颈，单段启发式后验熵降没有稳定额外收益；图连接补桥接证据，题干覆盖补另一实体，均不依赖熵降项。负结果仅限本次候选抽取、后验参数、截断归一化与调参范围，不能外推为所有信息增益、条件互信息或集合级方法无效，也不能把“未检出改善”当作已证明等效。
+本文研究的问题是：候选答案的不确定性变化，能不能提示该补哪一段证据。在当前候选抽取与后验设定下，答案是不能——单段后验熵降没有稳定额外收益，收益主要来自排序：冗余不是瓶颈，图连接补桥接证据，题干覆盖补另一实体，均不依赖熵降项。负结果仅限本次候选抽取、后验参数、截断归一化与调参范围，不能外推为所有信息增益、条件互信息或集合级方法无效，也不能把“未检出改善”当作已证明等效。
 
-边界包括：仅 HotpotQA 高难度桥接与比较题、单种子、未校正多重比较；召回不判语义等价；候选池至多十段，未接真实检索器；后验参数固定且前提未检验；统计量为转导估计；端到端预算未计标题、存在截断且不含权重；抽取式阅读器不能处理是非题。
+结论受几处限制：实验只在 HotpotQA 高难度桥接与比较题、单一划分上完成，未校正多重比较；召回不判语义等价；候选池沿用官方至多十段设定，未接真实检索器；后验参数固定、前提未检验，统计量在留出题上转导估计；端到端预算未计标题、存在截断且不含权重，抽取式阅读器无法处理 22 道是非题。
 
-启示：熵类项需金标覆盖与权重区分度；识别段落互补需把变量提升到段落对或集合。后续可从阅读器分布构造后验，把标题计入统一分词预算并重跑，扩展多数据集与多种子，并将题干覆盖扩至多跳实体链。
+启示：熵类项需金标覆盖与权重区分度；识别段落互补需把变量提升到段落对或集合。后续可从阅读器分布构造后验、把标题计入统一分词预算，并扩展多数据集与多种子。
 
-\begin{thebibliography}{99}\raggedright\vspace*{-0.5\baselineskip}\fontsize{8.0}{8.4}\selectfont\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
+\begin{thebibliography}{99}\raggedright\vspace*{-0.5\baselineskip}\fontsize{7.4}{7.7}\selectfont\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
 \setlength{\itemsep}{0pt}
 \setlength{\parskip}{0pt}
 
 \bibitem{ref1} Lewis P, Perez E, Piktus A, et al. Retrieval-augmented generation for knowledge-intensive NLP tasks[C]//NeurIPS. 2020.
 
-\bibitem{ref2} Yang Z, Qi P, Zhang S, et al. HotpotQA: A dataset for diverse, explainable multi-hop question answering[C]//EMNLP. 2018: 2369-2380.
+\bibitem{ref2} Yang Z, Qi P, Zhang S, et al. HotpotQA: A dataset for diverse, explainable multi-hop question answering[C]//EMNLP. 2018.
 
-\bibitem{ref3} Shannon C E. A mathematical theory of communication[J]. Bell System Technical Journal, 1948, 27(3): 379-423.
+\bibitem{ref3} Shannon C E. A mathematical theory of communication[J]. Bell System Technical Journal, 1948, 27(3).
 
 \bibitem{ref4} Edge D, Trinh H, Cheng N, et al. From local to global: A graph RAG approach to query-focused summarization[EB/OL]. arXiv:2404.16130, 2024.
 
-\bibitem{ref5} Nemhauser G L, Wolsey L A, Fisher M L. An analysis of approximations for maximizing submodular set functions—I[J]. Mathematical Programming, 1978, 14: 265-294.
+\bibitem{ref5} Nemhauser G L, Wolsey L A, Fisher M L. An analysis of approximations for maximizing submodular set functions—I[J]. Math. Program., 1978, 14.
 
 \bibitem{ref6} Robertson S, Zaragoza H. The probabilistic relevance framework: BM25 and beyond[J]. FnTIR, 2009, 3(4): 333-389.
 
-\bibitem{ref7} Carbonell J, Goldstein J. The use of MMR, diversity-based reranking for reordering documents and producing summaries[C]//SIGIR. 1998: 335-336.
+\bibitem{ref7} Carbonell J, Goldstein J. The use of MMR, diversity-based reranking for reordering documents and producing summaries[C]//SIGIR. 1998.
 
 \end{thebibliography}
 
