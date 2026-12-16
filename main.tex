@@ -68,17 +68,17 @@
 \pagestyle{fancy}
 
 \tableofcontents
-\vspace{-0.4em}
-\noindent\rule{\textwidth}{0.4pt}
-\vspace{0.1em}
+
+\clearpage
 \begin{center}
 {\bfseries\zihao{4}摘\quad 要}
 \end{center}
+\vspace{0.4em}
 \begingroup
-\fontsize{10}{12.5}\selectfont
 \setlength{\parindent}{2em}
-\hspace*{2em}多跳问答的候选池中只有少数段落能拼出完整证据链。本文在HotpotQA干扰段设定下抽取500题，以段落为节点构图，同池比较词法相关度、信息增益、图连接与题干覆盖的排序效果。350道留出题上，图增强选择器三段预算的段落召回为0.817，同池BM25为0.614；单段信息增益调参权重为0，单独使用不如BM25。收益主要来自补全桥接证据；冗余更低或答案出现在上下文里，都不代表证据齐全。\par
-\par\noindent\textbf{关键词：}Graph-RAG；信息增益；多跳问答；证据召回；冗余；检索成本\par
+多跳问答的候选池中只有少数段落能拼出完整证据链。本文在HotpotQA干扰段设定下抽取500题，以段落为节点构图，同池比较词法相关度、信息增益、图连接与题干覆盖的排序效果。350道留出题上，图增强选择器三段预算的段落召回为0.817，同池BM25为0.614；单段信息增益调参权重为0，单独使用不如BM25。收益主要来自补全桥接证据；冗余更低或答案出现在上下文里，都不代表证据齐全。\par
+\vspace{0.3em}
+\noindent\textbf{关键词：}Graph-RAG；信息增益；多跳问答；证据召回；冗余；检索成本\par
 \endgroup
 \clearpage
 
