@@ -1,8 +1,4 @@
-"""Evaluate the graph-expanded selector with and without the IG term.
-
-Runs the full metric set on the held-out 350-question test split for the
-baselines, the tuned selector, three ablations and two forced IG weights.
-"""
+"""在 350 道留出题上评测各策略、消融和强制权重配置。"""
 
 import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

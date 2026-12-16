@@ -1,4 +1,4 @@
-"""Lightweight paragraph graph: entity sharing, title cross-reference, lexical overlap."""
+"""段落图：实体重合、标题互引和 TF-IDF 余弦。"""
 import re
 from collections import Counter
 
@@ -18,11 +18,7 @@ NON_ENTITY = {
 
 
 def extract_entities(text, stats, max_freq_rank=250):
-    """Return normalised entity strings mentioned in the text.
-
-    Heuristic: capitalised spans, dropping single tokens that are frequent lowercase words
-    in the corpus (those are sentence-initial noise rather than names).
-    """
+    """从文本中抽实体：首字母大写的片段，去掉常见词和句首噪声。"""
     ents = set()
     for m in CAP_SPAN.finditer(text):
         span = m.group(0).strip(" .,")
@@ -53,7 +49,7 @@ def title_in_text(title, text_lower):
 
 
 class ParaGraph:
-    """Node = paragraph; edge = weighted evidence of shared context."""
+    """段落为节点，边权由实体、标题和 TF-IDF 三种相似度加权。"""
 
     def __init__(self, q, stats):
         self.q = q
@@ -100,7 +96,7 @@ class ParaGraph:
         return out
 
     def ppr(self, seed_scores, alpha=0.6, iters=15):
-        """Personalised PageRank with the BM25 distribution as restart vector."""
+        """以 BM25 分布为重启向量的个性化 PageRank。"""
         nodes = self.titles
         s = normalize_scores(seed_scores)
         total = sum(s.values()) or 1.0

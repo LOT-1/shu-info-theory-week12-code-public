@@ -1,28 +1,8 @@
-"""End-to-end closure for the segment selector.
+"""端到端实验：把选中的段落按词数预算打包，交给 ONNX 阅读器打分。
 
-The selector experiment reports paragraph-level answer availability.  This
-script answers the next question: if the selected paragraphs are expanded to
-sentences and truncated to the same word budget, does the gain survive to the
-reader's F1?
-
-Packing rule: walk the selected paragraphs in selector order, walk each
-paragraph's sentences in original order, and greedily add a sentence when it
-fits the remaining budget (otherwise skip it and continue).  This is the same
-"first-fit under budget" rule used for the reported numbers, applied to a fixed
-paragraph order instead of a score order.
-
-The diagnostics written next to the reader scores are:
-  AIC  -- the answer string appears in the packed context;
-  SIC  -- every gold paragraph contributes at least one packed sentence;
-  gold_para_cov / gold_sent_cov -- the underlying coverage rates.
-
-Usage:
+用法:
     python code/run_e2e.py --model bert --budget 224
     python code/run_e2e.py --model distil2 --budget 224
-
-The reader weights (ONNX) are not shipped; without them the script stops after
-checking the inputs.  With them, it appends rows to
-results/selector_e2e_<model>_b<budget>.jsonl and skips rows already present.
 """
 from __future__ import annotations
 
@@ -55,7 +35,7 @@ def has_answer(text, answer):
 
 
 def pack_selected(q, titles, budget):
-    """Expand selected titles to sentences and first-fit them under budget."""
+    """把选中的段落展开成句子，按预算贪心打包。"""
     by_title = {}
     for pid, para in enumerate(q["paras"]):
         by_title.setdefault(para["title"], pid)

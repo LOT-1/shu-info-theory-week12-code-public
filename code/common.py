@@ -1,4 +1,4 @@
-"""Shared utilities: data loading, tokenisation, corpus statistics, BM25."""
+"""读数据、分词、BM25 等公用函数。"""
 import re
 import math
 from collections import Counter
@@ -23,7 +23,7 @@ def content_tokens(text):
 
 
 def load_questions(path):
-    """Read the HotpotQA dev-distractor parquet into plain dicts."""
+    """读 HotpotQA dev-distractor 的 parquet，转成字典列表。"""
     import pyarrow.parquet as pq
     table = pq.read_table(path)
     rows = table.to_pylist()
@@ -66,7 +66,7 @@ def load_questions(path):
 
 
 class CorpusStats:
-    """Background statistics collected over every paragraph used in the experiment."""
+    """语料统计：IDF、先验等。"""
 
     def __init__(self, questions):
         self.df = Counter()
@@ -101,7 +101,7 @@ class CorpusStats:
 
 
 def bm25_scores(query_tokens, paras, stats, k1=1.2, b=0.75):
-    """Okapi BM25 with corpus-level IDF; returns a dict title -> score."""
+    """Okapi BM25，返回 title 到分数的字典。"""
     q_terms = [t for t in query_tokens if t not in STOP]
     q_counts = Counter(q_terms)
     scores = {}

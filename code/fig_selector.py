@@ -1,4 +1,4 @@
-"""Figures for selector, ablation, end-to-end and diagnostic results (grayscale safe)."""
+"""画图 3、图 4、图 5。"""
 import json
 import os
 import statistics
@@ -39,7 +39,7 @@ def main_figure(res, path):
     axes = axes.ravel()
     y = np.arange(len(STRATS))
     for ax, (key, title, kind) in zip(axes, PANELS):
-        # Subtle row band keeps the full model easy to locate in print.
+        # 给完整模型那一行加条浅底色
         ax.axhspan(len(STRATS) - 1.5, len(STRATS) - 0.5, color="#F3F3F3",
                    linewidth=0, zorder=0)
         for i, s in enumerate(STRATS):
@@ -52,7 +52,7 @@ def main_figure(res, path):
             ax.scatter(v5, i + 0.17, s=28, marker="D", facecolor="white",
                        edgecolor="#222222", linewidth=0.85, zorder=3,
                        label="五段预算" if i == 0 and ax is axes[0] else None)
-        # no per-point value labels: keep the overview readable
+        # 不标具体数值，避免画面太挤
         ax.set_title(title, fontsize=10.4, pad=3)
         ax.set_yticks(y)
         if ax in (axes[0], axes[3]):

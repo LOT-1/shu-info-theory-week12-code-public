@@ -1,4 +1,4 @@
-"""Evaluation metrics: evidence recall, redundancy, cost, answer matching."""
+"""评测指标。"""
 import re
 from collections import Counter
 
@@ -71,7 +71,7 @@ def token_cost(selected, q):
 
 
 def answer_paragraph_recall(selected, q):
-    """Whether the gold answer string appears in any selected paragraph."""
+    """选中的段落里是否出现答案串。"""
     ans = norm_answer(q["answer"])
     if not ans:
         return 0.0

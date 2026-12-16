@@ -1,4 +1,4 @@
-"""Minimal BERT WordPiece tokenizer + ONNX SQuAD2 reader (no torch/transformers)."""
+"""WordPiece 分词和 ONNX SQuAD2 阅读器（不依赖 torch/transformers）。"""
 from __future__ import annotations
 
 import json
@@ -138,12 +138,7 @@ class SquadReader:
         return self._decode(tokens), float(best[0])
 
     def answer_standard(self, question: str, context: str, threshold: float = 0.0) -> Tuple[str, float]:
-        """SQuAD2-style null score on raw logits.
-
-        score_null = start[CLS] + end[CLS]; score_span = max_{i<=j} start[i] +
-        end[j].  The reader abstains when score_null - score_span > threshold.
-        Unlike ``answer`` this compares raw logits, not softmax probabilities.
-        """
+        """SQuAD2 的空答案打分，直接在 logits 上比较，不转 softmax。"""
         q_ids = self.wp.encode(question, add_special=False)
         c_ids = self.wp.encode(context, add_special=False)
         while len(q_ids) + len(c_ids) + 3 > MAX_LEN and c_ids:

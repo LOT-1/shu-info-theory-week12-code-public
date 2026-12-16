@@ -1,17 +1,4 @@
-"""Re-tune the information-gain selector with IG on a comparable scale.
-
-The pilot grid fixed w_ig = 0.0, because the absolute entropy drop is O(0.01--0.1)
-nats while the other terms live in [0, 1]; a linear weight on that scale can only
-ever be near zero. Here the IG term is the *relative* entropy drop
-(H_before - H_after) / H_before, which is also in [0, 1], and the grid is centred
-on the incumbent weights so that the comparison isolates w_ig.
-
-Protocol is unchanged: 500 HotpotQA dev questions sampled with seed 20261203,
-first 150 dev for the grid, last 350 test held out. Corpus statistics and graphs
-are built once on all 500 questions without gold labels (transductive); this
-script does not evaluate the test split. The 350-question numbers come from
-eval_selectors.py, run once after the grid is closed.
-"""
+"""在 150 道开发题上搜索 IG-Graph 的权重，留出集不参与调参。"""
 
 import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

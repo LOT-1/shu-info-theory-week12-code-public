@@ -1,15 +1,5 @@
 # -*- coding: utf-8 -*-
-"""正文中三类补充量的统一复算脚本（对应第 2.4、5.5、5.6 节）：
-
-A) 答案串的池内概率 P、条件入选率 L、打包存活率 rho（第 2.4 / 5.6 节）
-B) 选中集合构成、候选表覆盖率与完整证据召回（第 2.2 / 5.1 节）
-C) 端到端增益的补齐分解（第 5.5 节）
-D) 题干项在两类题型上的差值之差（第 5.1 节，正文未列数值，供复核）
-E) beta 敏感性（第 6 节）
-
-运行：python code/review_checks.py（约 3-5 分钟）
-输出：results/review_checks.json
-"""
+"""复算论文里几项补充数字，结果写到 results/review_checks.json。"""
 import os, sys, json, statistics, collections, random
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -1,4 +1,4 @@
-"""Retrieval strategies, including the information-gain node selector."""
+"""几种段落选择策略，包括 IG-Graph。"""
 import math
 import re
 from collections import Counter, defaultdict
@@ -31,11 +31,7 @@ def answer_type(q):
 
 
 def candidate_table(q, atype, stats, q_terms=None):
-    """Per-paragraph candidate answers, keyed by normalised surface form.
-
-    Only occurrences in sentences that share a content term with the question are kept:
-    an answer candidate that never co-occurs with the question is noise for the belief.
-    """
+    """每段的候选答案表。只保留与问题有实词重合的句子里的候选。"""
     table = {}
     q_terms = q_terms or {t for t in content_tokens(q["question"])}
     from graph import extract_entities
@@ -70,8 +66,7 @@ def candidate_table(q, atype, stats, q_terms=None):
 
 
 class InfoGainSelector:
-    """Greedy selection maximising information gain about the answer,
-    with an explicit novelty term and graph support."""
+    """按信息增益做贪心选择，外加新颖性和图支持项。"""
 
     def __init__(self, q, graph, stats, params=None):
         self.q = q
@@ -105,8 +100,7 @@ class InfoGainSelector:
         self.token_sum = {t: sum(v.values()) for t, v in self.tok_idf.items()}
 
     def _evidence(self, selected, c):
-        """Saturating evidence: the k-th paragraph restating the same candidate adds
-        little, because those mentions are not independent observations."""
+        """同一个候选出现多次后加分递减，避免重复段落堆分。"""
         vals = sorted(
             (
                 self.rel.get(t, 0.0) * (1 + math.log(self.table[t].get(c, 0)))

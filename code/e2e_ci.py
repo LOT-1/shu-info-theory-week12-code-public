@@ -1,11 +1,4 @@
-"""End-to-end reader comparison: paired bootstrap on F1 and EM.
-
-Reads the two packed-context evaluations at budget 224 (BERT-SQuAD2 and
-DistilBERT-SQuAD2, both ONNX int8 / float32 as noted in the paper) and reports
-IG-Graph minus BM25 on the same 350 questions.
-
-Run:  python code/e2e_ci.py
-"""
+"""端到端 F1、EM 的配对 bootstrap 区间。"""
 
 import json
 import os

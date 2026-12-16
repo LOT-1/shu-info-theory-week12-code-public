@@ -1,11 +1,4 @@
-"""Paired bootstrap over the held-out 350 questions.
-
-Reads ``results/selector_rows_ig.json`` (350 questions x 11 variants x K in
-{3,5}) and reports, for every comparison used in the paper, the mean paired
-difference and its 95% percentile interval (4000 resamples over question ids).
-
-Run:  python code/bootstrap_ci.py
-"""
+"""对留出集 350 题做配对 bootstrap，输出论文用到的均值差和 95% 区间。"""
 
 import json
 import os
