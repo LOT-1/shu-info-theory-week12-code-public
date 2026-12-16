@@ -235,7 +235,9 @@ HotpotQA 开发集干扰段共 7405 题，按固定种子 20261203 抽 500 题�
 
 \subsection{开源资源、模型与实现}
 
-数据为 HotpotQA 官方开发集干扰段版本（CC BY-SA 4.0），除清理空白外未改动；Split 题号、哈希与复现脚本在仓库中。端到端用 SQuAD 2.0 微调、未在 HotpotQA 上训练的 BERT-base 与 DistilBERT-base，细节见\texttt{code/onnx\_reader.py}；结果图由\texttt{code/fig\_main.py}等脚本绘制。代码与复现说明见 GitHub 仓库\footnote{\url{https://github.com/LOT-1/shu-info-theory-week12-code-public}}，逐题结果在\texttt{results/}；消融名\texttt{Graph-Cover w/o graph/q-entity/novelty}指从该模型中删去对应一项，而非另行训练。
+\noindent\textbf{代码仓库：}\url{https://github.com/LOT-1/shu-info-theory-week12-code-public}（含数据划分、逐题结果与复现脚本，逐题结果在\texttt{results/}目录）。
+
+数据为 HotpotQA 官方开发集干扰段版本（CC BY-SA 4.0），除清理空白外未改动；端到端用 SQuAD 2.0 微调、未在 HotpotQA 上训练的 BERT-base 与 DistilBERT-base，细节见\texttt{code/onnx\_reader.py}；结果图由\texttt{code/fig\_main.py}等脚本绘制。消融名\texttt{Graph-Cover w/o graph/q-entity/novelty}指从该模型中删去对应一项，而非另行训练。
 
 打包的 224 词预算只计句子正文，每句前重复加入的段标题另计且不计入预算；阅读器再按 384 WordPiece 截断。仓库不含 ONNX 权重，无法重跑推理；按公开词表重建输入发现，每个阅读器的 1400 条输入中过半在计入标题后超过 224 词，部分条目被 384 截断，但只有个别条目的\(\AIC\)与\(\PCov\)改变，结论不受影响。下文端到端值按可见句子口径，预测与 F1/EM 保持封存值。
 
