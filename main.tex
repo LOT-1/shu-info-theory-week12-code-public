@@ -104,7 +104,7 @@ s_c(S)=\sum_{i=0}^{|S_c|-1}\frac{w_{t_i}(c)}{1+i}.
 p(c\mid S)=\frac{\exp\bigl(\kappa\log\pi_c+\beta s_c(S)\bigr)}
 {\sum_{c'\in\mathcal C}\exp\bigl(\kappa\log\pi_{c'}+\beta s_{c'}(S)\bigr)},
 \]
-取\(\kappa=0.6\)、\(\beta=2.5\)。先验给底分，入选段越相关、同一候选在多段出现越集中，支持越高，后段加分递减。该后验是可复现的工作模型，不是真实阅读器分布；金标答案不在\(\mathcal C\)中时无法分配质量（第2.2节）。
+取\(\kappa=0.6\)、\(\beta=2.5\)。先验提供基础分值；段落越相关、同一候选在多段中出现越集中，其支持越高，靠后段落的加分递减。该后验是可复现的工作模型，不是真实阅读器分布；金标答案不在\(\mathcal C\)中时无法分配质量（第2.2节）。
 
 熵为
 \[
@@ -157,7 +157,7 @@ I(A;C_t\mid S)=H(A\mid S)-H(A\mid S,C_t)\le H(A\mid S),
 \draw[arr] (a1) -- (a2);
 \draw[arr] (a2) -- (a3);
 \node[anchor=east, font=\sffamily\small\bfseries] at (-0.1,-1.05) {桥接段};
-\node[box, anchor=west, minimum width=4.75cm] (b1) at (0.15,-1.05) {候选表为空或只含新实体\\$C(t)=\varnothing$};
+\node[box, anchor=west, minimum width=4.75cm] (b1) at (0.15,-1.05) {无答案候选\\（$C(t)=\varnothing$ 或仅含新实体）};
 \node[box, anchor=west, minimum width=3.2cm] (b2) at (5.35,-1.05) {候选分布\\几乎不变};
 \node[box, anchor=west, minimum width=3.4cm] (b3) at (9.0,-1.05) {$\Delta H\approx0$\\不奖励“补齐证据”};
 \draw[arr] (b1) -- (b2);
@@ -181,28 +181,52 @@ r(S)=1-\frac{\big|\bigcup_{t\in S}T_t\big|}{\sum_{t\in S}|T_t|},
 
 \section{相关工作}
 
-多跳检索或先把段落连成实体图再汇总\cite{ref4}，或扩大候选池后在预算内选句，如子模最大化\cite{ref5}、句级BM25\cite{ref6}与MMR\cite{ref7}。本文沿第二条路线，同池比较图平滑与信息增益，不调用大模型，图只用于段落打分；并用熵决定“先选哪段”，而非“是否继续检索”的停止准则。
+多跳检索或先建实体图再汇总\cite{ref4}，或扩池后在预算内选句，如子模最大化\cite{ref5}、句级BM25\cite{ref6}与MMR\cite{ref7}。本文沿后一路线，同池比较图平滑与信息增益，不调用大模型；图只用于段落打分，熵用来决定“先选哪段”，不作停止准则。
 
 \section{方法}
 
+方法流程见图\ref{fig:pipeline}。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily\small,
+  flowbox/.style={draw=black!45, rounded corners=2pt, line width=0.45pt,
+               text width=2.6cm, minimum height=1.55cm, inner sep=3pt,
+               align=center},
+  keybox/.style={flowbox, fill=black!7},
+  arr/.style={-{Latex[length=1.8mm]}, draw=black!60, line width=0.55pt}
+]
+\node[flowbox] (s1) {问题 $q$\\10 个候选段};
+\node[flowbox, right=0.24cm of s1] (s2) {构图与 PPR\\段落为节点};
+\node[flowbox, right=0.24cm of s2] (s3) {种子与候选池\\BM25 前 10\\$\cup$ 强邻居};
+\node[keybox, right=0.24cm of s3] (s4) {逐段贪心打分\\$0.2r_t+0.15\,\mathrm{nov}$\\$+0.3g+0.4\,\mathrm{qt}$};
+\node[flowbox, right=0.24cm of s4] (s5) {3/5 段上下文\\召回·成本\\与诊断};
+\draw[arr] (s1)--(s2);
+\draw[arr] (s2)--(s3);
+\draw[arr] (s3)--(s4);
+\draw[arr] (s4)--(s5);
+\node[below=0.10cm of s4, font=\sffamily\footnotesize, text=black!65] {信息增益权重为 0};
+\end{tikzpicture}
+\caption{方法流程}
+\label{fig:pipeline}
+\end{figure}
+
 \subsection{数据与字段}
 
-HotpotQA开发集干扰段版本共7405题，全部高难度。本文按固定随机种子抽取500题，前150题调参，其余350题留出。每题含问题、十个候选段、答案、题型、支撑段及支撑句；答案与支撑段仅用于评测，策略不可见；候选池固定为十段，不扩池。
+HotpotQA开发集干扰段版本共7405题，均属高难度。按固定种子抽500题，前150题调参，后350题留出。每题含问题、十个候选段、答案、题型、支撑段及支撑句；金标仅用于评测，策略不可见；候选池固定十段，不扩池。
 
 \subsection{局部图}
 
-每题十段作节点，边权为实体IDF重合0.45、标题互引0.35与TF-IDF余弦0.20之和，低于0.02的边丢弃；平均约27条边，无孤立题。以BM25为起点做个性化PageRank（PPR）得图排序分，供种子选择与Graph-BM25使用；图不含答案、只建一次。IDF、实体表与图结构在全部题目上一次性统计，用到了留出题文本但不含金标（转导式设定），同池比较不受影响，绝对数值可能略偏乐观。
+每题十段作节点，边权为实体IDF重合0.45、标题互引0.35与TF-IDF余弦0.20之和，低于0.02的边丢弃；平均约27条边。以BM25为起点做个性化PageRank（PPR），供种子选择与Graph-BM25使用；图不含答案、只建一次。IDF、实体表与图结构在全部题目上统计，用到留出题文本但不含金标（转导式），同池比较不受影响，绝对数值可能略偏乐观。
 
 \subsection{选择器与基线}
 
-以BM25为主项、约三成权重加PPR分数，取最高段作种子并直接选作第一段；候选池为BM25前10段与种子强邻居（边权\(\ge0.25\)）的并集。
-
-随后逐段贪心（下称IG-Graph）：\(\mathrm{nov}(t)\)为未被已选段覆盖的IDF词比例，\(g(t)\)为与已选段的最大边权（乘2截到1），\(\mathrm{qt}(t)\)在题干点名若干段标题且仍有未选者时取剩余标题数倒数，否则为0；归一化信息增益也作为第五项参与调参，但权重为0，正式选段只用
+以BM25为主项并加约三成PPR分数选种子段作首段；候选池取BM25前10段与种子强邻居（边权\(\ge0.25\)）的并集。随后逐段贪心（IG-Graph）：
 \[
 \mathrm{score}(t)=0.2r_t+0.15\,\mathrm{nov}(t)+0.3\,g(t)+0.4\,\mathrm{qt}(t).
 \]
-
-在150题上做小网格调参并微调新颖度与图支持；信息增益权重落在非负边界0，正式模型采用上式的四项权重，BM25候选数取10。这一结果只说明在这套网格与后验下未观察到可检出增益。
+其中\(\mathrm{nov}(t)\)为未覆盖IDF词比例，\(g(t)\)为与已选段最大边权（乘2截到1），\(\mathrm{qt}(t)\)为题干剩余标题数倒数（未点名或无剩余为0）。信息增益作为第五项调参，权重落在非负边界0；正式模型用上式四项权重，BM25候选数取10，未观察到可检出增益。
 
 对照为BM25、TF-IDF、BM25+MMR与Graph-BM25；实体、IDF与先验只由候选段统计，选择器不读答案与支撑段，分数只在题内比较。
 
@@ -216,11 +240,11 @@ HotpotQA开发集干扰段版本共7405题，全部高难度。本文按固定�
 
 \section{结果}
 
-以下看选择准确率、冗余、预算效率、组件归因、端到端与诊断；图\ref{fig:main}为总体对照，图\ref{fig:abl}为消融。
+以下看选择准确率、冗余、预算效率、组件归因、端到端与诊断；图\ref{fig:main}为总体对照，图\ref{fig:abl}为消融，图\ref{fig:e2e}为端到端与诊断。
 
 \subsection{节点选择与证据覆盖}
 
-图\ref{fig:main}左上为段落召回：IG-Graph三段达到0.817，同池BM25为0.614，区间不跨零；三段已超过BM25五段，完整证据召回接近翻倍，句召回与答案可得性的排序一致。
+图\ref{fig:main}左上为段落召回：IG-Graph三段达到0.817，同池BM25为0.614，区间不跨零；三段已超过BM25五段，完整证据召回由0.337升至0.671，接近翻倍，句召回与答案可得性的排序一致。
 
 \begin{figure}[t]
 \centering
@@ -233,17 +257,17 @@ HotpotQA开发集干扰段版本共7405题，全部高难度。本文按固定�
 
 \subsection{冗余与召回的关系}
 
-若冗余是瓶颈，BM25+MMR降低冗余后召回应升，但几乎没变；IG-Graph冗余与BM25相近，召回却高很多。限制召回的是缺另一跳；预算放宽到五段，冗余升、召回增长有限，每千词召回反降。
+若冗余是瓶颈，BM25+MMR降冗余后召回应升，实际几乎未变；IG-Graph冗余与BM25相近，召回却高很多。限制召回的是缺另一跳：放宽到五段，冗余上升而召回增长有限，每千词召回反降。
 
 
 
 \subsection{预算效率与排序质量}
 
-三段预算的IG-Graph召回高于五段BM25，词数少近四成，每千词召回近后者两倍；BM25缩到三段预算后，召回反而下降。可见压缩上下文本身不带来收益；只有排序足够好、能提前找到第二跳证据时，词数减少才会转化为效率。
+三段预算的IG-Graph召回高于五段BM25，词数少近四成，每千词召回近后者两倍；BM25缩到三段后召回反降。压缩上下文本身不带来收益；排序足够好、能提前找到第二跳时，词数减少才转化为效率。
 
 \subsection{组件归因}
 
-图\ref{fig:abl}以完整IG-Graph为基准：去掉图支持或题干覆盖后降幅明显，区间都不跨零；其余配置贴近零线，去掉新颖度或改变信息增益权重的区间跨零；仅保留信息增益时已落到BM25以下。有效项是图连接与题干覆盖，问题更可能在单段信息增益的形式与后验构造。
+图\ref{fig:abl}以完整IG-Graph为基准：去掉图支持或题干覆盖后降幅明显，区间都不跨零；其余配置贴近零线，区间跨零；仅保留信息增益时已落到BM25以下。有效项是图连接与题干覆盖，问题更可能在单段信息增益的形式与后验构造。
 
 \begin{figure}[t]
 \centering
@@ -254,23 +278,31 @@ HotpotQA开发集干扰段版本共7405题，全部高难度。本文按固定�
 
 
 
+\needspace{8\baselineskip}
 \subsection{端到端：固定阅读器上的效果}
 
-各方法前三段按224词上限拼接，交给未在本数据训练的BERT-base与DistilBERT。IG-Graph使两个阅读器的F1分别由0.192和0.198升至0.248和0.264，提升区间均不跨零；EM也有上升，但在BERT上区间跨零，在DistilBERT上不跨零。就F1而言，仅图平滑的Graph-BM25在BERT上区间跨零，在DistilBERT上虽不跨零，提升幅度约为IG-Graph的一半。SQuAD 2.0模型只抽单片段、不做多跳推理，绝对分偏低，此处只作对输入顺序敏感的探针。
+各方法前三段按224词上限拼接，交给未在本数据训练的BERT-base与DistilBERT。\mbox{图\ref{fig:e2e}(a)}中，IG-Graph在两个阅读器上的F1均高于BM25且区间不跨零；仅图平滑的Graph-BM25居中，DistilBERT上提升减半，BERT上区间跨零。EM同向但更弱，仅DistilBERT区间不跨零。SQuAD 2.0只抽单片段，绝对分偏低，仅作顺序探针。
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/fig_e2e_cn.png}
+\caption{端到端 F1 与三段预算诊断}
+\label{fig:e2e}
+\end{figure}
 
 \subsection{诊断：答案可得性与证据充分性}
 
-相较BM25，IG-Graph把答案在上下文率从0.517提高到0.674，证据补齐率从0.326提高到0.649。逐句拼接会跳过放不下的句子，\(\SIC\)又要求两段齐全，因此低于段落召回；\(\AIC\)的分解显示，差异主要来自含答案段是否入选，拼接阶段的丢失很少。答案已进入上下文仍有约六成答错，未进入的也偶有答对。
+\mbox{图\ref{fig:e2e}(b)}对比三段预算下的两项诊断：IG-Graph的答案在上下文率与证据补齐率均高于BM25，后者提升更大。逐句拼接会跳过放不下的句子，\(\SIC\)又要求两段齐全，故低于段落召回；\(\AIC\)差异主要来自含答案段是否入选，拼接丢失很少。答案进入上下文仍有约六成答错。
 
 \section{讨论与结论}
 
-从结果看，收益主要来自排序。冗余没有成为瓶颈，单段信息增益也没有提供有效的排序信号；图连接补的是桥接证据，题干覆盖补的是另一实体，二者都不经过熵降项。
+收益主要来自排序：冗余不是瓶颈，单段信息增益也无有效信号；图连接补桥接证据，题干覆盖补另一实体，二者都不经过熵降项。
 
-边界：仅HotpotQA高难度桥接与比较题，单种子，主要区间半宽约0.03，且未校正多重比较；召回不判断语义等价，答案匹配会漏掉同义改写；检索只用BM25；后验是未调参、前提未干预的工作模型，候选表覆盖只是必要条件。正式选择器不依赖后验参数。
+边界：仅HotpotQA高难度桥接与比较题，单种子，区间半宽约0.03，未校正多重比较；召回不判断语义等价，答案匹配会漏同义改写；检索只用BM25；后验未调参、前提未干预，候选表覆盖只是必要条件，正式选择器不依赖后验参数。
 
-这也给出一个判据：熵类排序项需要同时具备金标覆盖与候选间的权重区分度，缺一就会在噪声候选间重分配概率；识别段落互补则要把变量提升到段落对或集合。后续可用阅读器分布构造后验，并将题干覆盖扩展到多跳实体链。
+判据：熵类排序项需兼具金标覆盖与权重区分度；识别段落互补需把变量提升到段落对或集合。后续可用阅读器分布构造后验，并把题干覆盖扩到多跳实体链。
 
-\begin{thebibliography}{99}\raggedright\vspace*{-0.35\baselineskip}\fontsize{8.0}{8.6}\selectfont\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
+\begin{thebibliography}{99}\raggedright\vspace*{-0.5\baselineskip}\fontsize{8.0}{8.4}\selectfont\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
 
 \setlength{\itemsep}{0pt}
 \setlength{\parskip}{0pt}

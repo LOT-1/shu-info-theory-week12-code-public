@@ -8,7 +8,7 @@
 
 - `main.pdf`、`main.tex`：8 页课程论文与 LaTeX 源文件
 - `SHUreport.sty`：课程论文版式文件
-- `figures/`：图 2 同池对照总览、图 3 组件消融与封面校名标识（图 1 为正文 TikZ 示意图）
+- `figures/`：图 3 同池对照总览、图 4 组件消融、图 5 端到端与诊断，以及封面校名标识（图 1、图 2 为正文 TikZ 示意图）
 - `code/`：构图、选择器、评测、调参、bootstrap、端到端与绘图脚本，说明见 `code/README.md`
 - `results/`：逐题记录、区间输出、调参日志与补充检查结果
 - `SOURCES.md`：数据、模型、软件与文献来源

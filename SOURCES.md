@@ -39,7 +39,7 @@
 | `code/bootstrap_ci.py`、`code/e2e_ci.py` | 按题配对 bootstrap（4000 次，含 bridge/comparison 分解）与端到端 F1/EM 区间（IG-Graph、Graph-BM25 对 BM25，以及 IG-Graph 对 Graph-BM25） | 自写 |
 | `code/graph_stats.py` | 局部图的边数、密度与度数统计（第 4.2 节），输出 `results/graph_stats.json` | 自写 |
 | `code/review_checks.py` | 池内概率、条件入选率与存活率的分解，候选表覆盖、选中集合构成与完整证据召回，端到端四组补齐分解与贡献，AIC–F1 交叉，差值之差与 $\beta$ 敏感性 | 自写 |
-| `code/fig_selector.py` | 图 2 与图 3（matplotlib） | 自写 |
+| `code/fig_selector.py` | 图 3、图 4 与图 5（matplotlib） | 自写 |
 
 算法来源：BM25 的评分形式与参数含义见 Robertson & Zaragoza（第 5 节 [6]，实现取 k1=1.2、b=0.75）；MMR 的贪心去冗余见 Carbonell & Goldstein [7]；子模最大化的 1−1/e 近似见 Nemhauser 等 [5]；条件互信息按 Shannon [3] 的经典定义实现（`selectors.py`）；个性化 PageRank 采用 Page 等 1999 年的标准定义：Page L, Brin S, Motwani R, Winograd T. The PageRank citation ranking: Bringing order to the web[R]. Stanford InfoLab, 1999（实现见 `graph.py`）。
 
@@ -51,8 +51,8 @@
 | 依赖 | numpy、pyarrow、scipy、matplotlib、onnxruntime（见 `requirements.txt`） |
 | 排版 | TeX Live 2026，XeLaTeX + `ctex`；`SHUreport.sty` 为按上海大学课程论文模板复刻的本地版式文件（封面、目录、页眉、标题间距、页码） |
 | 模板参考 | Overleaf 模板“上海大学课程论文模板”，作者 Sheng Li，CC BY 4.0：https://www.overleaf.com/latex/templates/shang-hai-da-xue-ke-cheng-lun-wen-mo-ban/cdjvxnynrgzh |
-| 图 1 | 正文 TikZ 示意图，无外部素材 |
-| 图 2、图 3 | `figures/fig_main_cn.png`、`figures/fig_ablation_cn.png`，由 `code/fig_selector.py` 生成（图 2 读 `results/results_ig.json`，图 3 的差值与区间与 `results/bootstrap_ci.json` 对应），matplotlib 绘制，无外部素材 |
+| 图 1、图 2 | 正文 TikZ 示意图，无外部素材 |
+| 图 3、图 4、图 5 | `figures/fig_main_cn.png`、`figures/fig_ablation_cn.png`、`figures/fig_e2e_cn.png`，由 `code/fig_selector.py` 生成（图 3 读 `results/results_ig.json`，图 4 的差值与区间与 `results/bootstrap_ci.json` 对应，图 5 读 `results/e2e_ci.json` 与 `results/selector_e2e_bert_b224.jsonl`），matplotlib 绘制，无外部素材 |
 | 封面标识 | 上海大学校名标识，仅用于课程论文封面，不作他用 |
 
 ## 5. 参考文献（7 条，序号与正文首次引用顺序一致）

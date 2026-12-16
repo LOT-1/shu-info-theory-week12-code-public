@@ -12,7 +12,7 @@ Python 3.9。核心依赖：numpy、pyarrow、scipy、matplotlib；端到端一�
 ├── data/      hotpot_dev_distractor_v1.parquet
 ├── results/   逐题记录与区间输出（已附）
 ├── models/    ONNX 权重（仅端到端需要）
-└── figures/   图 2、图 3 输出位置
+└── figures/   图 3、图 4、图 5 输出位置
 ```
 
 ## 文件
@@ -25,13 +25,13 @@ Python 3.9。核心依赖：numpy、pyarrow、scipy、matplotlib；端到端一�
 | `metrics.py` | 段落召回、句召回、冗余率、词数、答案可得性 |
 | `eval_selectors.py` | 500 题抽样（种子 20261203）、11 种变体 × K∈{3,5}，写 `results/selector_rows_ig.json` 与 `results/results_ig.json` |
 | `tune_selector.py` | 150 题上的调参网格（20 组主网格 + 9 组局部搜索，去除 1 组重合后共 28 组；不评估留出集；IDF、实体与图在 500 题上统计且不含金标），写 `results/best_params_ig.json` 与 `results/ig_tune_log.json` |
-| `bootstrap_ci.py` | 按题配对 bootstrap（4000 次），输出图 2、图 3 对应区间与按题型分解（`results/type_ci.json`）的区间 |
+| `bootstrap_ci.py` | 按题配对 bootstrap（4000 次），输出图 3、图 4 对应区间与按题型分解（`results/type_ci.json`）的区间 |
 | `e2e_ci.py` | 端到端 F1/EM 的配对区间（IG-Graph、Graph-BM25 对 BM25，以及 IG-Graph 对 Graph-BM25；读取已附的逐题记录，不需模型） |
 | `graph_stats.py` | 第 4.2 节的图规模：每题 10 节点、阈值 0.02 后的边数、密度与度数；写 `results/graph_stats.json` |
 | `review_checks.py` | 补充量：池内概率 $P$、条件入选率 $L$ 与存活率 $\rho$，选中集合构成、候选覆盖与完整证据召回，端到端四组补齐分解与贡献，AIC–F1 交叉，题干项的差值之差，$\beta$ 敏感性；写 `results/review_checks.json` |
 | `run_e2e.py` | 端到端打包与阅读器评测；`--dry-run` 可在无权重时复算 AIC/SIC 并与已附记录逐行比对，F1/EM 需下面的 ONNX 权重 |
 | `onnx_reader.py` | WordPiece 分词与 ONNX SQuAD2 阅读器（自带分词，不依赖 transformers） |
-| `fig_selector.py` | 图 2 同池对照总览与图 3 组件消融（灰阶） |
+| `fig_selector.py` | 图 3 同池对照总览、图 4 组件消融与图 5 端到端/诊断（灰阶） |
 
 ## 运行
 
