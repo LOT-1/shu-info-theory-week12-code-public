@@ -8,7 +8,7 @@
 
 \hypersetup{
   linkcolor=black, citecolor=black, urlcolor=black,
-  pdftitle={信息增益的失效边界：Graph-RAG节点选择的度量与诊断——基于信息增益的Graph-RAG知识检索优化},
+  pdftitle={单段信息增益的失效边界：Graph-RAG节点选择的度量与诊断},
   pdfauthor={郑宜桥},
   pdfsubject={上海大学未来技术学院 综合课题（第12周）},
   pdfkeywords={Graph-RAG, 信息增益, 多跳问答, 证据召回, 冗余, 检索成本}
@@ -48,8 +48,7 @@
 \includegraphics[width=10.6cm]{figures/shu_logo_cover.png}\\[3.4cm]
 
 {\bfseries\zihao{3}综合课题（第12周）课程论文}\\[0.85cm]
-{\bfseries\zihao{3}\underline{信息增益的失效边界：Graph-RAG节点选择的度量与诊断}}\\[0.12cm]
-{\bfseries\zihao{3}\underline{——基于信息增益的Graph-RAG知识检索优化}}\\[3.5cm]
+{\bfseries\zihao{3}\underline{单段信息增益的失效边界：Graph-RAG节点选择的度量与诊断}}\\[3.62cm]
 
 {\zihao{4}
 \renewcommand{\arraystretch}{1.9}
@@ -226,7 +225,7 @@ HotpotQA开发集干扰段版本共7405题，均属高难度。按固定种子�
 \[
 \mathrm{score}(t)=0.2r_t+0.15\,\mathrm{nov}(t)+0.3\,g(t)+0.4\,\mathrm{qt}(t).
 \]
-其中\(\mathrm{nov}(t)\)为未被已选段覆盖的IDF权重比例，\(g(t)\)为与已选段最大边权（乘2截到1），\(\mathrm{qt}(t)\)为题干剩余标题数倒数（未点名或无剩余为0）。信息增益作为第五项参与调参，权重落在非负边界0；正式模型采用上式四项权重，未观察到可检出增益。
+其中\(\mathrm{nov}(t)\)为未被已选段覆盖的IDF权重比例，\(g(t)\)为与已选段最大边权（乘2截到1），\(\mathrm{qt}(t)\)为题干剩余标题数倒数（未点名或无剩余为0）。信息增益作为第五项参与调参，权重落在非负下界0；正式模型采用上式四项权重，未观察到可检出增益。
 
 对照为BM25、TF-IDF、BM25+MMR与Graph-BM25；实体、IDF与先验只由候选段统计，选择器不读答案与支撑段，分数只在题内比较。
 
